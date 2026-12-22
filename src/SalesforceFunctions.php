@@ -22,6 +22,8 @@ class SalesforceFunctions
      */
     public const string DEFAULT_API_VERSION = 'v68.0';
 
+    private const array JSON_HEADERS = ['Content-type' => 'application/json'];
+
     /**
      * @var string
      */
@@ -228,37 +230,12 @@ class SalesforceFunctions
      */
     public function retrieve(string $object, string $field, string $id, array $additionalHeaders = []): mixed
     {
-        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($field)}/{$this->encodePathSegment($id)}";
-
-        $headers = $this->getHeaders(
-            [
-                'Authorization' => $this->getAuthorization(),
-                'Content-type' => 'application/json'
-            ],
-            $additionalHeaders
+        return $this->requestJson(
+            'GET',
+            "{$this->getDataUrl()}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($field)}/{$this->encodePathSegment($id)}",
+            $additionalHeaders,
+            ['headers' => self::JSON_HEADERS]
         );
-
-        try {
-            $request = $this->sendApiRequest(
-                'GET',
-                $url,
-                [
-                    'headers' => $headers,
-                ]
-            );
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
-        }
-
-        $status = $request->getStatusCode();
-
-        if ($status !== 200) {
-            throw new SalesforceException(
-                "Error: call to URL {$url} failed with status {$status}, response: {$request->getReasonPhrase()}"
-            );
-        }
-
-        return json_decode($request->getBody(), true);
     }
 
     /**
@@ -274,42 +251,15 @@ class SalesforceFunctions
      */
     public function create(string $object, mixed $data, array $additionalHeaders = [], bool $fullResponse = false): mixed
     {
-        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/";
-
-        $headers = $this->getHeaders(
-            [
-                'Authorization' => $this->getAuthorization(),
-                'Content-type' => 'application/json'
-            ],
-            $additionalHeaders
+        $response = $this->requestJson(
+            'POST',
+            "{$this->getDataUrl()}/sobjects/{$this->encodePathSegment($object)}/",
+            $additionalHeaders,
+            ['headers' => self::JSON_HEADERS, 'json' => $data],
+            [201]
         );
 
-        try {
-            $request = $this->sendApiRequest(
-                'POST',
-                $url,
-                [
-                    'headers' => $headers,
-                    'json' => $data
-                ]
-            );
-
-            $status = $request->getStatusCode();
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
-        }
-
-        if ($status !== 201) {
-            throw new SalesforceException(
-                "Error: call to URL {$url} failed with status {$status}, response: {$request->getReasonPhrase()}"
-            );
-        }
-
-        $response = json_decode($request->getBody(), true);
-        if ($fullResponse) {
-            return $response;
-        }
-        return $response["id"];
+        return $fullResponse ? $response : $response["id"];
     }
 
     /**
@@ -325,39 +275,13 @@ class SalesforceFunctions
      */
     public function update(string $object, string $id, mixed $data, array $additionalHeaders = []): mixed
     {
-        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($id)}";
-
-        $headers = $this->getHeaders(
-            [
-                'Authorization' => $this->getAuthorization(),
-                'Content-type' => 'application/json'
-            ],
-            $additionalHeaders
-        );
-
-        try {
-            $request = $this->sendApiRequest(
-                'PATCH',
-                $url,
-                [
-                    'headers' => $headers,
-                    'json' => $data
-                ]
-            );
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
-        }
-
-        $status = $request->getStatusCode();
-
-        /* @see https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/errorcodes.htm */
-        if ($status !== 204 && $status !== 201 && $status !== 200) {
-            throw new SalesforceException(
-                "Error: call to URL {$url} failed with status {$status}, response: {$request->getReasonPhrase()}"
-            );
-        }
-
-        return $status;
+        return $this->request(
+            'PATCH',
+            "{$this->getDataUrl()}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($id)}",
+            $additionalHeaders,
+            ['headers' => self::JSON_HEADERS, 'json' => $data],
+            [200, 201, 204]
+        )->getStatusCode();
     }
 
     /**
@@ -373,39 +297,13 @@ class SalesforceFunctions
      */
     public function upsert(string $object, string $field, string $id, mixed $data, array $additionalHeaders = []): int
     {
-        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($field)}/{$this->encodePathSegment($id)}";
-
-        $headers = $this->getHeaders(
-            [
-                'Authorization' => $this->getAuthorization(),
-                'Content-type' => 'application/json'
-            ],
-            $additionalHeaders
-        );
-
-        try {
-            $request = $this->sendApiRequest(
-                'PATCH',
-                $url,
-                [
-                    'headers' => $headers,
-                    'json' => $data
-                ]
-            );
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
-        }
-
-        $status = $request->getStatusCode();
-
-        /** @see https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/errorcodes.htm */
-        if ($status !== 204 && $status !== 201 && $status !== 200) {
-            throw new SalesforceException(
-                "Error: call to URL {$url} failed with status {$status}, response: {$request->getReasonPhrase()}"
-            );
-        }
-
-        return $status;
+        return $this->request(
+            'PATCH',
+            "{$this->getDataUrl()}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($field)}/{$this->encodePathSegment($id)}",
+            $additionalHeaders,
+            ['headers' => self::JSON_HEADERS, 'json' => $data],
+            [200, 201, 204]
+        )->getStatusCode();
     }
 
     /**
@@ -418,34 +316,13 @@ class SalesforceFunctions
      */
     public function delete(string $object, string $id, array $additionalHeaders = []): bool
     {
-        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($id)}";
-
-        $headers = $this->getHeaders(
-            [
-                'Authorization' => $this->getAuthorization()
-            ],
-            $additionalHeaders
+        $this->request(
+            'DELETE',
+            "{$this->getDataUrl()}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($id)}",
+            $additionalHeaders,
+            [],
+            [204]
         );
-
-        try {
-            $request = $this->sendApiRequest(
-                'DELETE',
-                $url,
-                [
-                    'headers' => $headers
-                ]
-            );
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
-        }
-
-        $status = $request->getStatusCode();
-
-        if ($status !== 204) {
-            throw new SalesforceException(
-                "Error: call to URL {$url} failed with status {$status}, response: {$request->getReasonPhrase()}"
-            );
-        }
 
         return true;
     }
@@ -459,37 +336,12 @@ class SalesforceFunctions
      */
     public function describe(string $object, array $additionalHeaders = []): mixed
     {
-        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/describe/";
-
-        $headers = $this->getHeaders(
-            [
-                'Authorization' => $this->getAuthorization(),
-                'Content-type' => 'application/json',
-            ],
-            $additionalHeaders
+        return $this->requestJson(
+            'GET',
+            "{$this->getDataUrl()}/sobjects/{$this->encodePathSegment($object)}/describe/",
+            $additionalHeaders,
+            ['headers' => self::JSON_HEADERS]
         );
-
-        try {
-            $request = $this->sendApiRequest(
-                'GET',
-                $url,
-                [
-                    'headers' => $headers,
-                ]
-            );
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
-        }
-
-        $status = $request->getStatusCode();
-
-        if ($status !== 200) {
-            throw new SalesforceException(
-                "Error: call to URL {$url} failed with status {$status}, response: {$request->getReasonPhrase()}"
-            );
-        }
-
-        return json_decode($request->getBody(), true);
     }
 
     /**
@@ -725,43 +577,21 @@ class SalesforceFunctions
      */
     public function customEndpoint(string $customEndpoint, mixed $data, int $successStatusCode = 200, array $additionalHeaders = [], string $method = 'POST'): ResponseInterface
     {
-        /* customEndpoint could be all behind /services/ */
-        $url = "{$this->getInstanceUrl()}/services/{$customEndpoint}";
-
-        $headers = $this->getHeaders(
-            [
-                'Authorization' => $this->getAuthorization(),
-                'Content-type' => 'application/json',
-            ],
-            $additionalHeaders
-        );
-
-        $options = ['headers' => $headers];
+        $options = ['headers' => self::JSON_HEADERS];
         if (is_string($data)) {
             $options['body'] = $data;
         } elseif ($data !== null) {
             $options['json'] = $data;
         }
 
-        try {
-            $request = $this->sendApiRequest(
-                $method,
-                $url,
-                $options
-            );
-
-            $status = $request->getStatusCode();
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
-        }
-
-        if ($status !== $successStatusCode) {
-            throw new SalesforceException(
-                "Error: call to URL {$url} failed with status {$status}, response: {$request->getReasonPhrase()}"
-            );
-        }
-
-        return $request;
+        /* customEndpoint could be all behind /services/ */
+        return $this->request(
+            $method,
+            "{$this->getInstanceUrl()}/services/{$customEndpoint}",
+            $additionalHeaders,
+            $options,
+            [$successStatusCode]
+        );
     }
 
     /**
@@ -802,38 +632,59 @@ class SalesforceFunctions
     }
 
     /**
-     * Send a request with authorization and decode the JSON response.
+     * Send a request with {@see request()} and decode the JSON response.
      *
      * @param string $method
      * @param string $url
-     * @param array<string, string> $additionalHeaders
-     * @param array<string, mixed> $options Additional Guzzle request options
+     * @param array<string, mixed> $additionalHeaders
+     * @param array<string, mixed> $options
+     * @param int[] $successStatusCodes
      * @return mixed
      * @throws GuzzleException
-     * @throws SalesforceException On client error or if the status code is not 200
+     * @throws SalesforceException
      */
-    private function requestJson(string $method, string $url, array $additionalHeaders, array $options = []): mixed
+    private function requestJson(string $method, string $url, array $additionalHeaders, array $options = [], array $successStatusCodes = [200]): mixed
     {
-        $headers = $this->getHeaders(
-            ['Authorization' => $this->getAuthorization()],
+        $response = $this->request($method, $url, $additionalHeaders, $options, $successStatusCodes);
+
+        return json_decode($response->getBody(), true);
+    }
+
+    /**
+     * Send a request with authorization and check the status code.
+     *
+     * @param string $method
+     * @param string $url
+     * @param array<string, mixed> $additionalHeaders Headers passed by the caller, replace the default headers
+     * @param array<string, mixed> $options Additional Guzzle request options, `headers` are used as default headers
+     * @param int[] $successStatusCodes
+     * @return ResponseInterface
+     * @throws GuzzleException
+     * @throws SalesforceException On client error or an unexpected status code
+     */
+    private function request(string $method, string $url, array $additionalHeaders, array $options, array $successStatusCodes): ResponseInterface
+    {
+        $options['headers'] = $this->getHeaders(
+            ['Authorization' => $this->getAuthorization()] + ($options['headers'] ?? []),
             $additionalHeaders
         );
 
         try {
-            $response = $this->sendApiRequest($method, $url, ['headers' => $headers] + $options);
+            $response = $this->sendApiRequest($method, $url, $options);
         } catch (ClientException $e) {
             throw SalesforceException::fromClientException($e);
         }
 
         $status = $response->getStatusCode();
 
-        if ($status !== 200) {
+        /* @see https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/errorcodes.htm */
+        if (!in_array($status, $successStatusCodes, true)) {
             throw new SalesforceException(
                 "Error: call to URL {$url} failed with status {$status}, response: {$response->getReasonPhrase()}"
             );
         }
 
-        return json_decode($response->getBody(), true);
+        return $response;
     }
 
     /**

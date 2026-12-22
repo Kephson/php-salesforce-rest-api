@@ -83,11 +83,10 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 ### Known pitfalls
 
 - `*Many()`, `composite()` and `batch()` return HTTP 200 even if single records or requests fail. They do not throw in this case, callers have to check the results.
-- Use the private `requestJson()` for new methods that expect status 200 and a JSON response. The older methods still contain their own request code.
 - `customEndpoint()` sends strings as raw body, JSON-encodes other data and sends no body for `null`. Its path is not encoded.
 - Additional headers replace defaults of the same name, including `Authorization`.
 - Object names, field names and IDs are encoded by `encodePathSegment()`. Pass raw values; use it for new path parameters too.
-- Send API requests through `sendApiRequest()` in `SalesforceFunctions` (handles expired sessions) and token requests through `sendHttpRequest()` from `HttpClientTrait`, never through a new `GuzzleHttp\Client`. Otherwise custom clients and mocks set with `setHttpClient()` are bypassed.
+- Send API requests through the private methods `requestJson()` (decoded response) or `request()` (PSR-7 response) in `SalesforceFunctions`. They handle authorization, expired sessions, errors and expected status codes. Send token requests through `sendHttpRequest()` from `HttpClientTrait`, never through a new `GuzzleHttp\Client`. Otherwise custom clients and mocks set with `setHttpClient()` are bypassed.
 - The default client is static, so objects stay serializable. Do not store it in an instance property.
 
 Update this section when one of these is fixed.
