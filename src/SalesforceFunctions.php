@@ -3,6 +3,8 @@
 
 /** @noinspection PhpUndefinedClassInspection */
 
+declare(strict_types=1);
+
 namespace EHAERER\Salesforce;
 
 use EHAERER\Salesforce\Authentication\AbstractAuthentication;
@@ -11,7 +13,9 @@ use EHAERER\Salesforce\Exception\SalesforceException;
 use Generator;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
+use JsonException;
 use Psr\Http\Message\ResponseInterface;
+use SensitiveParameter;
 
 class SalesforceFunctions
 {
@@ -52,7 +56,7 @@ class SalesforceFunctions
      * @param string|null $accessToken
      * @param string $apiVersion API version in the form v68.0, see DEFAULT_API_VERSION for the default
      */
-    public function __construct(?string $instanceUrl = null, ?string $accessToken = null, string $apiVersion = self::DEFAULT_API_VERSION)
+    public function __construct(?string $instanceUrl = null, #[SensitiveParameter] ?string $accessToken = null, string $apiVersion = self::DEFAULT_API_VERSION)
     {
         $this->apiVersion = $apiVersion;
 
@@ -117,7 +121,7 @@ class SalesforceFunctions
     /**
      * @param string $accessToken
      */
-    public function setAccessToken(string $accessToken): void
+    public function setAccessToken(#[SensitiveParameter] string $accessToken): void
     {
         $this->accessToken = $accessToken;
     }
@@ -161,8 +165,7 @@ class SalesforceFunctions
      *
      * @param string $query A SOQL query
      * @param array<string, string> $additionalHeaders
-     * @return array<string, mixed>|bool|null Returns the decoded value as an associative array,
-     *                                        or null if the JSON cannot be decoded.
+     * @return array<string, mixed>|mixed The decoded response
      * @throws SalesforceException If the request fails (auth, malformed query, rate limit, etc.)
      */
     public function query(string $query, array $additionalHeaders = []): mixed
@@ -180,8 +183,7 @@ class SalesforceFunctions
      *
      * @param string $nextRecordsUrl Value of `nextRecordsUrl` from the previous page
      * @param array<string, string> $additionalHeaders
-     * @return array<string, mixed>|bool|null Returns the decoded value as an associative array,
-     *                                        or null if the JSON cannot be decoded.
+     * @return array<string, mixed>|mixed The decoded response
      * @throws SalesforceException If the request fails (auth, expired query locator, rate limit, etc.) or the URL is invalid
      */
     public function queryMore(string $nextRecordsUrl, array $additionalHeaders = []): mixed
@@ -236,8 +238,7 @@ class SalesforceFunctions
      * @param string $field
      * @param string $id
      * @param array<string, mixed> $additionalHeaders
-     * @return array<string, mixed>|bool|null Returns the decoded value as an associative array,
-     *                                        or null if the JSON cannot be decoded.
+     * @return array<string, mixed>|mixed The decoded response
      * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function retrieve(string $object, string $field, string $id, array $additionalHeaders = []): mixed
@@ -257,7 +258,7 @@ class SalesforceFunctions
      * @param mixed $data A JSON-encodable object
      * @param array<string, mixed> $additionalHeaders
      * @param bool $fullResponse If true, return the full response object. If false, the ID.
-     * @return string|mixed The object ID by default. If `$fullResponse` is true, a decoded associative array (or null on failure.)
+     * @return string|mixed The object ID by default. If `$fullResponse` is true, the decoded response.
      * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function create(string $object, mixed $data, array $additionalHeaders = [], bool $fullResponse = false): mixed
@@ -283,7 +284,7 @@ class SalesforceFunctions
      * @return int The request's status code (200, 201, or 204)
      * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
-    public function update(string $object, string $id, mixed $data, array $additionalHeaders = []): mixed
+    public function update(string $object, string $id, mixed $data, array $additionalHeaders = []): int
     {
         return $this->request(
             'PATCH',
@@ -636,13 +637,21 @@ class SalesforceFunctions
      * @param array<string, mixed> $options
      * @param int[] $successStatusCodes
      * @return mixed
-     * @throws SalesforceException
+     * @throws SalesforceException If the request fails or the response is not valid JSON
      */
     private function requestJson(string $method, string $url, array $additionalHeaders, array $options = [], array $successStatusCodes = [200]): mixed
     {
         $response = $this->request($method, $url, $additionalHeaders, $options, $successStatusCodes);
 
-        return json_decode($response->getBody(), true);
+        try {
+            return json_decode((string)$response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new SalesforceException(
+                "Salesforce response is not valid JSON: {$e->getMessage()}",
+                $response->getStatusCode(),
+                $e
+            );
+        }
     }
 
     /**
@@ -656,7 +665,7 @@ class SalesforceFunctions
      * @return ResponseInterface
      * @throws SalesforceException If the request fails or returns an unexpected status code
      */
-    private function request(string $method, string $url, array $additionalHeaders, array $options, array $successStatusCodes): ResponseInterface
+    private function request(string $method, string $url, array $additionalHeaders, #[SensitiveParameter] array $options, array $successStatusCodes): ResponseInterface
     {
         $options['headers'] = $this->getHeaders(
             ['Authorization' => $this->getAuthorization()] + ($options['headers'] ?? []),
@@ -691,7 +700,7 @@ class SalesforceFunctions
      * @throws GuzzleException
      * @throws SalesforceException If the new login fails
      */
-    private function sendApiRequest(string $method, string $url, array $options): ResponseInterface
+    private function sendApiRequest(string $method, string $url, #[SensitiveParameter] array $options): ResponseInterface
     {
         try {
             return $this->sendHttpRequest($method, $url, $options);

@@ -433,7 +433,7 @@ If you log requests, make sure not to log the `Authorization` header and the bod
 | Exception | Thrown when |
 | --- | --- |
 | `SalesforceAuthenticationException` | The login fails, including server errors and connection problems, the token response is incomplete or `authenticate()` was not called |
-| `SalesforceException` | A request fails with an error response (4xx or 5xx), a connection problem or a timeout, it returns an unexpected status code, or the access token or instance URL is missing |
+| `SalesforceException` | A request fails with an error response (4xx or 5xx), a connection problem or a timeout, it returns an unexpected status code or invalid JSON, or the access token or instance URL is missing |
 
 `SalesforceAuthenticationException` extends `SalesforceException`, so catching the latter covers both.
 
@@ -441,14 +441,14 @@ If you log requests, make sure not to log the `Authorization` header and the bod
     try {
         $data = $salesforceFunctions->query('SELECT Id,Name FROM Account LIMIT 100');
     } catch (\EHAERER\Salesforce\Exception\SalesforceException $e) {
-        /* HTTP status code, 0 if the error did not come from an error response */
+        /* HTTP status code, 0 if there was no response or its status code was unexpected */
         $statusCode = $e->getCode();
         /* decoded error response, e.g. [['errorCode' => 'MALFORMED_QUERY', 'message' => '...']] */
         $errors = $e->getErrors();
         /* first error code, e.g. 'MALFORMED_QUERY' or 'invalid_grant' for a failed login, null if there is none */
         $errorCode = $e->getErrorCode();
-        /* original Guzzle exception, e.g. a ConnectException, null if the error has another cause */
-        $guzzleException = $e->getPrevious();
+        /* original exception, e.g. a Guzzle ConnectException, null if there is none */
+        $previous = $e->getPrevious();
     }
 ```
 
@@ -457,6 +457,10 @@ The Guzzle exception contains the request, including the access token or the log
 #### Changelog: ####
 
 ##### Unreleased #####
+- [breaking] successful responses with invalid JSON throw a `SalesforceException` instead of returning `null`
+- [breaking] `update()` has the return type `int` instead of `mixed`, only relevant for classes that override it
+- [breaking] removed unused property `PasswordAuthentication::$client`
+- secrets are hidden in the stack trace arguments of this package
 - [breaking] server errors (5xx), connection problems and timeouts throw a `SalesforceException` or `SalesforceAuthenticationException` instead of a Guzzle exception, which is available through `getPrevious()`
 - added `SalesforceFunctions::fromAuthentication()` to create an instance from any `AuthenticationInterface` object
 - added `getErrorCode()` to `SalesforceException`

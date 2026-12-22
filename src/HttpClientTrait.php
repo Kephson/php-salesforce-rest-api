@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EHAERER\Salesforce;
 
 use GuzzleHttp\Client;
@@ -7,6 +9,7 @@ use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
+use SensitiveParameter;
 
 /**
  * Shared HTTP client handling of the authentication and API classes.
@@ -78,7 +81,7 @@ trait HttpClientTrait
      * @return ResponseInterface
      * @throws GuzzleException
      */
-    protected function sendHttpRequest(string $method, string $url, array $options): ResponseInterface
+    protected function sendHttpRequest(string $method, string $url, #[SensitiveParameter] array $options): ResponseInterface
     {
         $client = $this->httpClient ?? self::$defaultHttpClient ??= new Client([
             'timeout' => self::DEFAULT_TIMEOUT,

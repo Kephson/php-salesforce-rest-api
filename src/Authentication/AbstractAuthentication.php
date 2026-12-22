@@ -2,11 +2,14 @@
 
 /** @noinspection PhpUndefinedClassInspection */
 
+declare(strict_types=1);
+
 namespace EHAERER\Salesforce\Authentication;
 
 use EHAERER\Salesforce\Exception\SalesforceAuthenticationException;
 use EHAERER\Salesforce\HttpClientTrait;
 use GuzzleHttp\Exception\GuzzleException;
+use SensitiveParameter;
 
 /**
  * Shared token request handling for all OAuth 2.0 flows.
@@ -47,7 +50,7 @@ abstract class AbstractAuthentication implements AuthenticationInterface
     public function authenticate(): void
     {
         try {
-            $request = $this->sendHttpRequest(
+            $response = $this->sendHttpRequest(
                 "POST",
                 "{$this->endPoint}services/oauth2/token",
                 ['form_params' => $this->getTokenRequestParameters()]
@@ -56,22 +59,22 @@ abstract class AbstractAuthentication implements AuthenticationInterface
             throw SalesforceAuthenticationException::fromGuzzleException($e);
         }
 
-        $response = json_decode($request->getBody(), true);
+        $data = json_decode((string)$response->getBody(), true);
 
-        if (empty($response['access_token']) || empty($response['instance_url'])) {
+        if (empty($data['access_token']) || empty($data['instance_url'])) {
             throw new SalesforceAuthenticationException(
                 'Salesforce authentication response does not contain an access token and instance URL',
-                $request->getStatusCode()
+                $response->getStatusCode()
             );
         }
 
-        $this->handleTokenResponse($response);
+        $this->handleTokenResponse($data);
     }
 
     /**
      * @param array<string, mixed> $response Decoded token response with access token and instance URL
      */
-    protected function handleTokenResponse(array $response): void
+    protected function handleTokenResponse(#[SensitiveParameter] array $response): void
     {
         $this->accessToken = $response['access_token'];
         $this->instanceUrl = $response['instance_url'];

@@ -1,8 +1,11 @@
 <?php /** @noinspection PhpUnused */
 
+declare(strict_types=1);
+
 namespace EHAERER\Salesforce\Authentication;
 
 use EHAERER\Salesforce\Exception\SalesforceAuthenticationException;
+use JsonException;
 use SensitiveParameter;
 
 /**
@@ -52,7 +55,7 @@ class JwtBearerAuthentication extends AbstractAuthentication
      * Create the signed JWT.
      *
      * @return string
-     * @throws SalesforceAuthenticationException If the private key is invalid or signing fails
+     * @throws SalesforceAuthenticationException If the private key or a claim is invalid, or signing fails
      */
     protected function createAssertion(): string
     {
@@ -77,8 +80,13 @@ class JwtBearerAuthentication extends AbstractAuthentication
             'aud' => $this->audience ?? rtrim($this->endPoint, '/'),
             'exp' => time() + self::ASSERTION_LIFETIME,
         ];
-        $payload = $this->base64UrlEncode(json_encode($header, JSON_THROW_ON_ERROR))
-            . '.' . $this->base64UrlEncode(json_encode($claims, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+
+        try {
+            $payload = $this->base64UrlEncode(json_encode($header, JSON_THROW_ON_ERROR))
+                . '.' . $this->base64UrlEncode(json_encode($claims, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        } catch (JsonException $e) {
+            throw new SalesforceAuthenticationException('The JWT claims cannot be encoded: ' . $e->getMessage(), 0, $e);
+        }
 
         if (!openssl_sign($payload, $signature, $key, OPENSSL_ALGO_SHA256)) {
             throw new SalesforceAuthenticationException('The JWT assertion cannot be signed.');

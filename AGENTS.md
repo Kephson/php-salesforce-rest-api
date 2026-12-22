@@ -78,6 +78,7 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 - All Guzzle exceptions (4xx, 5xx, connection errors, timeouts) are converted with `fromGuzzleException()`: to `SalesforceAuthenticationException` during the login, otherwise to `SalesforceException`. The code is the HTTP status, or 0 without a response. `getErrors()` is empty if the body is not JSON.
 - `getPrevious()` returns the Guzzle exception. It contains the request with credentials, so never log or print it completely.
 - A missing instance URL or access token throws `SalesforceException`.
+- Invalid JSON in a successful response throws `SalesforceException` with the HTTP status as code. Error bodies are decoded leniently.
 - An unexpected success status raises `SalesforceException` without `getErrors()` data.
 
 ### Known pitfalls
@@ -116,6 +117,7 @@ Opening the page logs in and reads data. **Clicking the button (any POST request
 ## Conventions
 
 - Follow `.editorconfig`: UTF-8, LF, 4 spaces for PHP, 2 for YAML, final newline. `composer.json` is the exception: it uses 2 spaces.
+- Start every PHP file with `declare(strict_types=1)`. Mark parameters containing secrets with `#[\SensitiveParameter]`, also in overriding methods.
 - Match the existing style: typed properties, parameters and return values, plus PHPDoc with `@throws`.
 - This is a public library. Treat signature, return type and exception changes as breaking, and point them out.
 - Code must run on PHP 8.3 while `composer.json` allows it.

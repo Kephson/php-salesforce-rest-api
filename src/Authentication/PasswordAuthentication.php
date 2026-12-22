@@ -1,6 +1,10 @@
 <?php /** @noinspection PhpUnused */
 
+declare(strict_types=1);
+
 namespace EHAERER\Salesforce\Authentication;
+
+use SensitiveParameter;
 
 /**
  * OAuth 2.0 username-password flow.
@@ -16,21 +20,16 @@ class PasswordAuthentication extends AbstractAuthentication
 {
 
     /**
-     * @var string
-     */
-    protected string $client;
-
-    /**
-     * @var array
+     * @var array<string, string>
      */
     protected array $options;
 
     /**
      * PasswordAuthentication constructor.
      *
-     * @param $options
+     * @param array<string, string> $options Form parameters of the token request
      */
-    public function __construct($options)
+    public function __construct(#[SensitiveParameter] array $options)
     {
         $this->options = $options;
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     /* insert consumer key here */
     'client_id' => 'CONSUMERKEY',

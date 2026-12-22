@@ -1,5 +1,7 @@
 <?php /** @noinspection PhpUnused */
 
+declare(strict_types=1);
+
 namespace EHAERER\Salesforce\Authentication;
 
 use SensitiveParameter;
@@ -54,7 +56,7 @@ class RefreshTokenAuthentication extends AbstractAuthentication
     /**
      * @inheritDoc
      */
-    protected function handleTokenResponse(array $response): void
+    protected function handleTokenResponse(#[SensitiveParameter] array $response): void
     {
         parent::handleTokenResponse($response);
 

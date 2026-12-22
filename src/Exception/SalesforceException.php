@@ -1,11 +1,14 @@
 <?php /** @noinspection PhpUnused */
 
+declare(strict_types=1);
+
 namespace EHAERER\Salesforce\Exception;
 
 use Exception;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\RequestException;
+use SensitiveParameter;
 
 class SalesforceException extends Exception
 {
@@ -27,7 +30,7 @@ class SalesforceException extends Exception
      * @param GuzzleException $e
      * @return static
      */
-    public static function fromGuzzleException(GuzzleException $e): static
+    public static function fromGuzzleException(#[SensitiveParameter] GuzzleException $e): static
     {
         $response = $e instanceof RequestException ? $e->getResponse() : null;
         $responseData = $response !== null ? json_decode((string)$response->getBody(), true) : null;
@@ -42,7 +45,7 @@ class SalesforceException extends Exception
      * @return SalesforceException
      * @deprecated Use fromGuzzleException() instead
      */
-    public static function fromClientException(ClientException $e): SalesforceException
+    public static function fromClientException(#[SensitiveParameter] ClientException $e): SalesforceException
     {
         return static::fromGuzzleException($e);
     }

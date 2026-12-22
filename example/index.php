@@ -10,6 +10,8 @@
  * Opening the page only reads data. The button creates a Lead in the connected org.
 */
 
+declare(strict_types=1);
+
 use EHAERER\Salesforce\Authentication\ClientCredentialsAuthentication;
 use EHAERER\Salesforce\Exception\SalesforceException;
 use EHAERER\Salesforce\SalesforceFunctions;
