@@ -75,7 +75,7 @@ Open the `Settings` tab of the app and click `Consumer Key and Secret` in the `O
 
 ### Example
 
-See a full example which could be tested with [ddev local](https://github.com/drud/ddev/) in [/example folder](example/) folder. It uses the client credentials flow. **Every page load creates a Lead**, so use a sandbox.
+See a full example which could be tested with [ddev local](https://github.com/ddev/ddev) in [/example folder](example/) folder. It uses the client credentials flow. Opening the page only reads data, the button creates a Lead in the connected org.
 
 ### Authentication
 
@@ -139,7 +139,7 @@ If you use a My Domain URL as endpoint, also pass the named argument `audience: 
 
 The flow only works with an existing Connected App and is blocked by default in orgs created in Summer '23 or later.
 
-```bash
+```php
     $options = [
         'grant_type' => 'password',
         'client_id' => 'CONSUMERKEY', /* insert consumer key here */
@@ -153,7 +153,13 @@ The flow only works with an existing Connected App and is blocked by default in 
     $endPoint = 'https://login.salesforce.com/';
     $salesforce->setEndpoint($endPoint);
     $salesforce->authenticate();
+```
 
+### Usage
+
+After `authenticate()`, the next steps are the same for all authentication classes:
+
+```php
     /* if you need access token or instance url */
     $accessToken = $salesforce->getAccessToken();
     $instanceUrl = $salesforce->getInstanceUrl();
@@ -167,20 +173,18 @@ The flow only works with an existing Connected App and is blocked by default in 
 
 #### Query
 
-```bash
+```php
     $query = 'SELECT Id,Name FROM ACCOUNT LIMIT 100';
 
     $additionalHeaders = ['key' => 'value'];
 
     /* returns array with the queried data */
     $data = $salesforceFunctions->query($query, $additionalHeaders);
-
 ```
 
 #### Create
 
-```bash
-
+```php
     $data = [
        'Name' => 'Some name',
     ];
@@ -191,9 +195,21 @@ The flow only works with an existing Connected App and is blocked by default in 
     $fullResponse = $salesforceFunctions->create('Account', $data, $additionalHeaders, true);
 ```
 
+#### Retrieve
+
+```php
+    $additionalHeaders = ['key' => 'value'];
+
+    /* returns array with the record, found by its Salesforce ID */
+    $account = $salesforceFunctions->retrieve('Account', 'Id', $id, $additionalHeaders);
+
+    /* or by the value of an external ID field */
+    $account = $salesforceFunctions->retrieve('Account', 'MyExternalId__c', 'value', $additionalHeaders);
+```
+
 #### Update
 
-```bash
+```php
     $newData = [
        'Name' => 'another name',
     ];
@@ -205,7 +221,7 @@ The flow only works with an existing Connected App and is blocked by default in 
 
 #### Upsert
 
-```bash
+```php
     $newData = [
        'Name' => 'another name',
     ];
@@ -217,25 +233,48 @@ The flow only works with an existing Connected App and is blocked by default in 
 
 #### Delete
 
-```bash
+```php
     $additionalHeaders = ['key' => 'value'];
     $salesforceFunctions->delete('Account', $id, $additionalHeaders);
 ```
 
 #### Describe
 
-```bash
+```php
     $additionalHeaders = ['key' => 'value'];
     $salesforceFunctions->describe('Account', $additionalHeaders);
 ```
 
 #### Custom endpoint
 
-```bash
+```php
     $additionalHeaders = ['key' => 'value'];
     /* arrays are JSON-encoded, strings are sent unchanged, null sends no body */
     $data = ['key' => 'value'];
     $salesforceFunctions->customEndpoint('apex/myCustomEndpoint', $data, 200, $additionalHeaders);
+```
+
+### Error handling
+
+| Exception | Thrown when |
+| --- | --- |
+| `SalesforceAuthenticationException` | The login fails with a client error (4xx), the token response is incomplete or `authenticate()` was not called |
+| `SalesforceException` | A request fails with a client error (4xx) or returns an unexpected status code, or the access token or instance URL is missing |
+| `GuzzleHttp\Exception\GuzzleException` | Server errors (5xx) and connection problems |
+
+`SalesforceAuthenticationException` extends `SalesforceException`, so catching the latter covers both.
+
+```php
+    try {
+        $data = $salesforceFunctions->query('SELECT Id,Name FROM Account LIMIT 100');
+    } catch (\EHAERER\Salesforce\Exception\SalesforceException $e) {
+        /* HTTP status code, 0 if the error did not come from an error response */
+        $statusCode = $e->getCode();
+        /* decoded error response, e.g. [['errorCode' => 'MALFORMED_QUERY', 'message' => '...']] */
+        $errors = $e->getErrors();
+    } catch (\GuzzleHttp\Exception\GuzzleException $e) {
+        $message = $e->getMessage();
+    }
 ```
 
 #### Changelog: ####
@@ -245,6 +284,8 @@ The flow only works with an existing Connected App and is blocked by default in 
 - deprecated `PasswordAuthentication`, Salesforce retires the username-password flow on 20.02.2027
 - updated setup guide for External Client Apps
 - switched example to the client credentials flow, an existing `example/config.php` has to be adapted
+- example only creates a Lead after clicking a button and escapes its output
+- documented `retrieve()` and error handling
 - raised PHP version to minimum version >= 8.3
 - [breaking] raised default Salesforce API from v61.0 to v68.0 (Winter '27), pass the API version to the constructor to keep the old one
 - added public constant `SalesforceFunctions::DEFAULT_API_VERSION`

@@ -95,7 +95,7 @@ There are **no automated tests, static analysis, code style tooling or CI**. Run
 
 Copy `example/config.sample.php` to `example/config.php`, add credentials, then open <https://php-salesforce-rest-api.ddev.site>.
 
-**Every page load creates a real Lead** in the connected org. Use a sandbox, and do not open the page without the maintainer's approval if `example/config.php` exists.
+Opening the page logs in and reads data. **Clicking the button (any POST request) creates a real Lead** in the connected org. Do neither without the maintainer's approval if `example/config.php` exists.
 
 ## Conventions
 

@@ -1,11 +1,13 @@
 <?php
 /*
- * you can test this script with ddev local: https://github.com/drud/ddev/
+ * you can test this script with ddev local: https://github.com/ddev/ddev
  * 1. start ddev with 'ddev start'
  * 2. load all packages with 'ddev composer update'
  * 3. copy /example/config.sample.php to /example/config.php and add the credentials
  *    of your External Client App and your My Domain URL (see "Getting Started" in README.md)
- * 4. call the script via https://php-sf-rest-api.local/
+ * 4. call the script via https://php-salesforce-rest-api.ddev.site/
+ *
+ * Opening the page only reads data. The button creates a Lead in the connected org.
 */
 
 use EHAERER\Salesforce\Authentication\ClientCredentialsAuthentication;
@@ -37,10 +39,10 @@ if (!file_exists('../vendor/autoload.php')) {
     try {
         $salesforce->authenticate();
     } catch (SalesforceAuthenticationException|SalesforceException $e) {
-        print $errorMessage . $e->getMessage();
+        print $errorMessage . htmlspecialchars($e->getMessage());
         return;
     } catch (GuzzleException $e) {
-        print $errorMessage . $e->getMessage();
+        print $errorMessage . htmlspecialchars($e->getMessage());
         return;
     }
 
@@ -56,14 +58,20 @@ if (!file_exists('../vendor/autoload.php')) {
     try {
         $queryData = $salesforceFunctions->query($query);
     } catch (SalesforceException $e) {
-        print $errorMessage . $e->getMessage();
+        print $errorMessage . htmlspecialchars($e->getMessage());
     } catch (GuzzleException $e) {
-        print $errorMessage . $e->getMessage();
+        print $errorMessage . htmlspecialchars($e->getMessage());
     }
     print '############ query function with 2 accounts ############' . "\r\n";
     print '<pre>';
-    print_r($queryData);
+    print htmlspecialchars(print_r($queryData, true));
     print '</pre>';
+
+    /* only create a Lead if the button was clicked, not on every page load */
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        print '<form method="post"><button type="submit">Create a Lead in the connected org</button></form>';
+        return;
+    }
 
     /* create function */
     $createData = [];
@@ -75,13 +83,13 @@ if (!file_exists('../vendor/autoload.php')) {
             true
         );
     } catch (SalesforceException $e) {
-        print $errorMessage . $e->getMessage();
+        print $errorMessage . htmlspecialchars($e->getMessage());
     } catch (GuzzleException $e) {
-        print $errorMessage . $e->getMessage();
+        print $errorMessage . htmlspecialchars($e->getMessage());
     }
     print '############ create function with lead ############' . "\r\n";
     print '<pre>';
-    print_r($createData);
+    print htmlspecialchars(print_r($createData, true));
     print '</pre>';
 
     /* retrieve function */
@@ -90,13 +98,13 @@ if (!file_exists('../vendor/autoload.php')) {
         try {
             $retrieveData = $salesforceFunctions->retrieve('Lead', 'Id', $createData['id']);
         } catch (SalesforceException $e) {
-            print $errorMessage . $e->getMessage();
+            print $errorMessage . htmlspecialchars($e->getMessage());
         } catch (GuzzleException $e) {
-            print $errorMessage . $e->getMessage();
+            print $errorMessage . htmlspecialchars($e->getMessage());
         }
         print '############ retrieve function with lead id ############' . "\r\n";
         print '<pre>';
-        print_r($retrieveData);
+        print htmlspecialchars(print_r($retrieveData, true));
         print '</pre>';
     }
 }
