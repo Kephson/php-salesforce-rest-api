@@ -232,7 +232,7 @@ class SalesforceFunctions
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->getAccessToken()}",
+                'Authorization' => $this->getAuthorization(),
                 'Content-type' => 'application/json'
             ],
             $additionalHeaders
@@ -278,7 +278,7 @@ class SalesforceFunctions
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->getAccessToken()}",
+                'Authorization' => $this->getAuthorization(),
                 'Content-type' => 'application/json'
             ],
             $additionalHeaders
@@ -329,7 +329,7 @@ class SalesforceFunctions
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->getAccessToken()}",
+                'Authorization' => $this->getAuthorization(),
                 'Content-type' => 'application/json'
             ],
             $additionalHeaders
@@ -377,7 +377,7 @@ class SalesforceFunctions
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->getAccessToken()}",
+                'Authorization' => $this->getAuthorization(),
                 'Content-type' => 'application/json'
             ],
             $additionalHeaders
@@ -422,7 +422,7 @@ class SalesforceFunctions
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->getAccessToken()}"
+                'Authorization' => $this->getAuthorization()
             ],
             $additionalHeaders
         );
@@ -463,7 +463,7 @@ class SalesforceFunctions
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->getAccessToken()}",
+                'Authorization' => $this->getAuthorization(),
                 'Content-type' => 'application/json',
             ],
             $additionalHeaders
@@ -730,7 +730,7 @@ class SalesforceFunctions
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->getAccessToken()}",
+                'Authorization' => $this->getAuthorization(),
                 'Content-type' => 'application/json',
             ],
             $additionalHeaders
@@ -762,6 +762,15 @@ class SalesforceFunctions
         }
 
         return $request;
+    }
+
+    /**
+     * @return string Value of the Authorization header
+     * @throws SalesforceException If no access token has been set
+     */
+    private function getAuthorization(): string
+    {
+        return "Bearer {$this->getAccessToken()}";
     }
 
     /**
@@ -806,7 +815,7 @@ class SalesforceFunctions
     private function requestJson(string $method, string $url, array $additionalHeaders, array $options = []): mixed
     {
         $headers = $this->getHeaders(
-            ['Authorization' => "OAuth {$this->getAccessToken()}"],
+            ['Authorization' => $this->getAuthorization()],
             $additionalHeaders
         );
 
@@ -842,7 +851,7 @@ class SalesforceFunctions
         try {
             return $this->sendHttpRequest($method, $url, $options);
         } catch (ClientException $e) {
-            $authorization = "OAuth {$this->getAccessToken()}";
+            $authorization = $this->getAuthorization();
 
             /* a custom Authorization header cannot be renewed */
             if (
@@ -860,7 +869,7 @@ class SalesforceFunctions
         $this->setAccessToken($this->authentication->getAccessToken());
         $this->setInstanceUrl($this->authentication->getInstanceUrl());
 
-        $options['headers']['Authorization'] = "OAuth {$this->getAccessToken()}";
+        $options['headers']['Authorization'] = $this->getAuthorization();
 
         return $this->sendHttpRequest($method, $this->getInstanceUrl() . $path, $options);
     }

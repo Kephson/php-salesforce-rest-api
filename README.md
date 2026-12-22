@@ -440,6 +440,7 @@ If you log requests, make sure not to log the `Authorization` header and the bod
 - added `getRecord()`, `search()` and `limits()`
 - added `createMany()`, `retrieveMany()`, `updateMany()`, `upsertMany()` and `deleteMany()` for up to 200 records per API call
 - added `composite()` and `batch()` to combine requests in one API call
+- API requests send the access token with the standard `Bearer` scheme instead of `OAuth`
 - the default HTTP client is reused for all requests
 - added `queryRecords()` and `queryMore()` to get query results with more than one page
 - added `ClientCredentialsAuthentication`, `JwtBearerAuthentication` and `RefreshTokenAuthentication`
