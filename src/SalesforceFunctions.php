@@ -7,13 +7,14 @@ namespace EHAERER\Salesforce;
 
 use EHAERER\Salesforce\Exception\SalesforceException;
 use Generator;
-use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
 use Psr\Http\Message\ResponseInterface;
 
 class SalesforceFunctions
 {
+
+    use HttpClientTrait;
 
     /**
      * Default Salesforce API version (Winter '27)
@@ -208,10 +209,8 @@ class SalesforceFunctions
             $additionalHeaders
         );
 
-        $client = new Client();
-
         try {
-            $request = $client->request('GET', $url, ['headers' => $headers] + $options);
+            $request = $this->sendHttpRequest('GET', $url, ['headers' => $headers] + $options);
         } catch (ClientException $e) {
             throw SalesforceException::fromClientException($e);
         }
@@ -243,10 +242,8 @@ class SalesforceFunctions
             $additionalHeaders
         );
 
-        $client = new Client();
-
         try {
-            $request = $client->request(
+            $request = $this->sendHttpRequest(
                 'GET',
                 $url,
                 [
@@ -291,10 +288,8 @@ class SalesforceFunctions
             $additionalHeaders
         );
 
-        $client = new Client();
-
         try {
-            $request = $client->request(
+            $request = $this->sendHttpRequest(
                 'POST',
                 $url,
                 [
@@ -344,10 +339,8 @@ class SalesforceFunctions
             $additionalHeaders
         );
 
-        $client = new Client();
-
         try {
-            $request = $client->request(
+            $request = $this->sendHttpRequest(
                 'PATCH',
                 $url,
                 [
@@ -394,10 +387,8 @@ class SalesforceFunctions
             $additionalHeaders
         );
 
-        $client = new Client();
-
         try {
-            $request = $client->request(
+            $request = $this->sendHttpRequest(
                 'PATCH',
                 $url,
                 [
@@ -441,8 +432,7 @@ class SalesforceFunctions
         );
 
         try {
-            $client = new Client();
-            $request = $client->request(
+            $request = $this->sendHttpRequest(
                 'DELETE',
                 $url,
                 [
@@ -483,10 +473,8 @@ class SalesforceFunctions
             $additionalHeaders
         );
 
-        $client = new Client();
-
         try {
-            $request = $client->request(
+            $request = $this->sendHttpRequest(
                 'GET',
                 $url,
                 [
@@ -539,10 +527,8 @@ class SalesforceFunctions
             $options['json'] = $data;
         }
 
-        $client = new Client();
-
         try {
-            $request = $client->request(
+            $request = $this->sendHttpRequest(
                 $method,
                 $url,
                 $options

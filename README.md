@@ -276,6 +276,23 @@ To control the paging yourself, use `queryMore()`:
     $salesforceFunctions->customEndpoint('apex/myCustomEndpoint', $data, 200, $additionalHeaders);
 ```
 
+### Custom HTTP client
+
+All authentication classes and `SalesforceFunctions` accept a custom [Guzzle client](https://docs.guzzlephp.org/en/stable/quickstart.html), e.g. to set timeouts or a proxy, to add middleware for logging and retries, or to mock requests in tests. By default there is no timeout.
+
+```php
+    $httpClient = new \GuzzleHttp\Client([
+        'connect_timeout' => 5,
+        'timeout' => 30,
+    ]);
+
+    /* before calling authenticate() */
+    $salesforce->setHttpClient($httpClient);
+    $salesforceFunctions->setHttpClient($httpClient);
+```
+
+If you log requests, make sure not to log the `Authorization` header and the body of the login request.
+
 ### Error handling
 
 | Exception | Thrown when |
@@ -302,6 +319,8 @@ To control the paging yourself, use `queryMore()`:
 #### Changelog: ####
 
 ##### Unreleased #####
+- added `setHttpClient()` to use a custom Guzzle client for authentication and API requests
+- the default HTTP client is reused for all requests
 - added `queryRecords()` and `queryMore()` to get query results with more than one page
 - added `ClientCredentialsAuthentication`, `JwtBearerAuthentication` and `RefreshTokenAuthentication`
 - deprecated `PasswordAuthentication`, Salesforce retires the username-password flow on 20.02.2027

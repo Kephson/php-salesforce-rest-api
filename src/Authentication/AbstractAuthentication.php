@@ -6,7 +6,7 @@ namespace EHAERER\Salesforce\Authentication;
 
 use EHAERER\Salesforce\Exception\SalesforceAuthenticationException;
 use EHAERER\Salesforce\Exception\SalesforceException;
-use GuzzleHttp\Client;
+use EHAERER\Salesforce\HttpClientTrait;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
 
@@ -15,6 +15,8 @@ use GuzzleHttp\Exception\GuzzleException;
  */
 abstract class AbstractAuthentication implements AuthenticationInterface
 {
+
+    use HttpClientTrait;
 
     /**
      * @var string
@@ -48,10 +50,8 @@ abstract class AbstractAuthentication implements AuthenticationInterface
      */
     public function authenticate(): void
     {
-        $client = new Client();
-
         try {
-            $request = $client->request(
+            $request = $this->sendHttpRequest(
                 "POST",
                 "{$this->endPoint}services/oauth2/token",
                 ['form_params' => $this->getTokenRequestParameters()]

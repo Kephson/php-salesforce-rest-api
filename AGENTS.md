@@ -26,6 +26,7 @@ Guidance for AI coding agents working in this repository.
 | Path | Purpose |
 | --- | --- |
 | `src/SalesforceFunctions.php` | Main class: query, CRUD, describe and custom endpoint calls |
+| `src/HttpClientTrait.php` | `setHttpClient()` and request sending for all authentication classes and `SalesforceFunctions` |
 | `src/Authentication/AuthenticationInterface.php` | Contract: `getAccessToken()`, `getInstanceUrl()` |
 | `src/Authentication/AbstractAuthentication.php` | Shared token request, response validation and getters |
 | `src/Authentication/ClientCredentialsAuthentication.php` | OAuth 2.0 client credentials flow (needs a My Domain URL) |
@@ -74,7 +75,8 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 - `customEndpoint()` sends strings as raw body, JSON-encodes other data and sends no body for `null`. Its path is not encoded.
 - Additional headers replace defaults of the same name, including `Authorization`.
 - Object names, field names and IDs are encoded by `encodePathSegment()`. Pass raw values; use it for new path parameters too.
-- Every method creates its own `GuzzleHttp\Client`, so HTTP calls cannot be mocked by injection.
+- Send all requests through `sendHttpRequest()` from `HttpClientTrait`, never through a new `GuzzleHttp\Client`. Otherwise custom clients and mocks set with `setHttpClient()` are bypassed.
+- The default client is static, so objects stay serializable. Do not store it in an instance property.
 
 Update this section when one of these is fixed.
 
