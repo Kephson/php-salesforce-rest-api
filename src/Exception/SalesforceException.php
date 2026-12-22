@@ -27,7 +27,7 @@ class SalesforceException extends Exception
         $responseString = $e->getResponse()->getBody()->getContents();
         $responseData = json_decode($responseString, true);
         $ret = new self(self::$errorMessage . ': ' . $e->getMessage(), $e->getResponse()->getStatusCode());
-        $ret->setErrors($responseData);
+        $ret->setErrors(is_array($responseData) ? $responseData : []);
         return $ret;
     }
 

@@ -32,8 +32,10 @@ if (!file_exists('../vendor/autoload.php')) {
         $salesforce->authenticate();
     } catch (SalesforceAuthenticationException|SalesforceException $e) {
         print $errorMessage . $e->getMessage();
+        return;
     } catch (GuzzleException $e) {
         print $errorMessage . $e->getMessage();
+        return;
     }
 
     /* if you need access token or instance url */
@@ -47,6 +49,8 @@ if (!file_exists('../vendor/autoload.php')) {
     $query = 'select Id,Name from ACCOUNT LIMIT 2';
     try {
         $queryData = $salesforceFunctions->query($query);
+    } catch (SalesforceException $e) {
+        print $errorMessage . $e->getMessage();
     } catch (GuzzleException $e) {
         print $errorMessage . $e->getMessage();
     }

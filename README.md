@@ -136,10 +136,24 @@ See a full example which could be tested with [ddev local](https://github.com/dr
 
 ```bash
     $additionalHeaders = ['key' => 'value'];
+    /* arrays are JSON-encoded, strings are sent unchanged, null sends no body */
+    $data = ['key' => 'value'];
     $salesforceFunctions->customEndpoint('apex/myCustomEndpoint', $data, 200, $additionalHeaders);
 ```
 
 #### Changelog: ####
+
+##### Unreleased #####
+- raised PHP version to minimum version >= 8.3
+- [breaking] `query()` throws a `SalesforceException` on client errors (4xx) like all other methods, instead of a Guzzle `ClientException`
+- [breaking] `customEndpoint()` sends strings unchanged instead of JSON-encoding them again, and also accepts arrays and other JSON-encodable data
+- [breaking] additional headers replace default headers of the same name instead of being appended
+- [breaking] object names, field names and IDs are URL-encoded, do not encode them yourself or append query strings
+- fixed `TypeError` on error responses without a JSON body
+- missing access token or instance URL throws a `SalesforceException` instead of a PHP `Error`
+- incomplete authentication responses throw a `SalesforceAuthenticationException`
+- trailing slash in `setEndpoint()` is optional
+- example stops after failed authentication
 
 ##### 21.05.2026 #####
 - raised PHP version to minimum version >= 8.2

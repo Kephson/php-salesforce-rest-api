@@ -56,9 +56,14 @@ class SalesforceFunctions
 
     /**
      * @return string
+     * @throws SalesforceException If no instance URL has been set
      */
     public function getInstanceUrl(): string
     {
+        if (!isset($this->instanceUrl)) {
+            throw new SalesforceException('No instance URL set. Pass it to the constructor or call setInstanceUrl() first.');
+        }
+
         return $this->instanceUrl;
     }
 
@@ -67,14 +72,19 @@ class SalesforceFunctions
      */
     public function setInstanceUrl(string $instanceUrl): void
     {
-        $this->instanceUrl = $instanceUrl;
+        $this->instanceUrl = rtrim($instanceUrl, '/');
     }
 
     /**
      * @return string
+     * @throws SalesforceException If no access token has been set
      */
     public function getAccessToken(): string
     {
+        if (!isset($this->accessToken)) {
+            throw new SalesforceException('No access token set. Pass it to the constructor or call setAccessToken() first.');
+        }
+
         return $this->accessToken;
     }
 
@@ -112,27 +122,33 @@ class SalesforceFunctions
      * @return array<string, mixed>|bool|null Returns the decoded value as an associative array,
      *                                        or null if the JSON cannot be decoded.
      * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, malformed query, rate limit, etc.)
      */
     public function query(string $query, array $additionalHeaders = []): mixed
     {
-        $url = "{$this->instanceUrl}/services/data/{$this->apiVersion}/query";
+        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/query";
 
         $headers = $this->getHeaders(
-            ['Authorization' => "OAuth {$this->accessToken}"],
+            ['Authorization' => "OAuth {$this->getAccessToken()}"],
             $additionalHeaders
         );
 
         $client = new Client();
-        $request = $client->request(
-            'GET',
-            $url,
-            [
-                'headers' => $headers,
-                'query' => [
-                    'q' => $query
+
+        try {
+            $request = $client->request(
+                'GET',
+                $url,
+                [
+                    'headers' => $headers,
+                    'query' => [
+                        'q' => $query
+                    ]
                 ]
-            ]
-        );
+            );
+        } catch (ClientException $e) {
+            throw SalesforceException::fromClientException($e);
+        }
 
         return json_decode($request->getBody(), true);
     }
@@ -151,11 +167,11 @@ class SalesforceFunctions
      */
     public function retrieve(string $object, string $field, string $id, array $additionalHeaders = []): mixed
     {
-        $url = "{$this->instanceUrl}/services/data/{$this->apiVersion}/sobjects/{$object}/{$field}/{$id}";
+        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($field)}/{$this->encodePathSegment($id)}";
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->accessToken}",
+                'Authorization' => "OAuth {$this->getAccessToken()}",
                 'Content-type' => 'application/json'
             ],
             $additionalHeaders
@@ -199,11 +215,11 @@ class SalesforceFunctions
      */
     public function create(string $object, mixed $data, array $additionalHeaders = [], bool $fullResponse = false): mixed
     {
-        $url = "{$this->instanceUrl}/services/data/{$this->apiVersion}/sobjects/{$object}/";
+        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/";
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->accessToken}",
+                'Authorization' => "OAuth {$this->getAccessToken()}",
                 'Content-type' => 'application/json'
             ],
             $additionalHeaders
@@ -252,11 +268,11 @@ class SalesforceFunctions
      */
     public function update(string $object, string $id, mixed $data, array $additionalHeaders = []): mixed
     {
-        $url = "{$this->instanceUrl}/services/data/{$this->apiVersion}/sobjects/{$object}/{$id}";
+        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($id)}";
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->accessToken}",
+                'Authorization' => "OAuth {$this->getAccessToken()}",
                 'Content-type' => 'application/json'
             ],
             $additionalHeaders
@@ -302,11 +318,11 @@ class SalesforceFunctions
      */
     public function upsert(string $object, string $field, string $id, mixed $data, array $additionalHeaders = []): int
     {
-        $url = "{$this->instanceUrl}/services/data/{$this->apiVersion}/sobjects/{$object}/{$field}/{$id}";
+        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($field)}/{$this->encodePathSegment($id)}";
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->accessToken}",
+                'Authorization' => "OAuth {$this->getAccessToken()}",
                 'Content-type' => 'application/json'
             ],
             $additionalHeaders
@@ -349,11 +365,11 @@ class SalesforceFunctions
      */
     public function delete(string $object, string $id, array $additionalHeaders = []): bool
     {
-        $url = "{$this->instanceUrl}/services/data/{$this->apiVersion}/sobjects/{$object}/{$id}";
+        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($id)}";
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->accessToken}"
+                'Authorization' => "OAuth {$this->getAccessToken()}"
             ],
             $additionalHeaders
         );
@@ -391,11 +407,11 @@ class SalesforceFunctions
      */
     public function describe(string $object, array $additionalHeaders = []): mixed
     {
-        $url = "{$this->instanceUrl}/services/data/{$this->apiVersion}/sobjects/{$object}/describe/";
+        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/sobjects/{$this->encodePathSegment($object)}/describe/";
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->accessToken}",
+                'Authorization' => "OAuth {$this->getAccessToken()}",
                 'Content-type' => 'application/json',
             ],
             $additionalHeaders
@@ -428,7 +444,8 @@ class SalesforceFunctions
 
     /**
      * @param string $customEndpoint all behind /services/
-     * @param mixed $data
+     * @param mixed $data Strings are sent unchanged as request body, null sends no body,
+     *                    everything else is JSON-encoded
      * @param int $successStatusCode
      * @param array<string, mixed> $additionalHeaders
      * @param string $method
@@ -436,18 +453,25 @@ class SalesforceFunctions
      * @throws GuzzleException in case of an error response (<a href="psi_element://\GuzzleHttp\Exception\BadResponseException">\GuzzleHttp\Exception\BadResponseException</a> or <a href="psi_element://\GuzzleHttp\Exception\RequestException">\GuzzleHttp\Exception\RequestException</a>
      * @throws SalesforceException On client error (auth, rate limit, etc.)
      */
-    public function customEndpoint(string $customEndpoint, string $data, int $successStatusCode = 200, array $additionalHeaders = [], string $method = 'POST'): ResponseInterface
+    public function customEndpoint(string $customEndpoint, mixed $data, int $successStatusCode = 200, array $additionalHeaders = [], string $method = 'POST'): ResponseInterface
     {
         /* customEndpoint could be all behind /services/ */
-        $url = "{$this->instanceUrl}/services/{$customEndpoint}";
+        $url = "{$this->getInstanceUrl()}/services/{$customEndpoint}";
 
         $headers = $this->getHeaders(
             [
-                'Authorization' => "OAuth {$this->accessToken}",
+                'Authorization' => "OAuth {$this->getAccessToken()}",
                 'Content-type' => 'application/json',
             ],
             $additionalHeaders
         );
+
+        $options = ['headers' => $headers];
+        if (is_string($data)) {
+            $options['body'] = $data;
+        } elseif ($data !== null) {
+            $options['json'] = $data;
+        }
 
         $client = new Client();
 
@@ -455,10 +479,7 @@ class SalesforceFunctions
             $request = $client->request(
                 $method,
                 $url,
-                [
-                    'headers' => $headers,
-                    'json' => $data
-                ]
+                $options
             );
 
             $status = $request->getStatusCode();
@@ -476,7 +497,8 @@ class SalesforceFunctions
     }
 
     /**
-     * merge default headers with additional headers
+     * Merge default headers with additional headers. Additional headers replace
+     * default headers of the same name (case-insensitive).
      *
      * @param array<string, string> $defaultHeaders
      * @param array<string, mixed> $additionalHeaders
@@ -484,6 +506,31 @@ class SalesforceFunctions
      */
     protected function getHeaders(array $defaultHeaders, array $additionalHeaders): array
     {
-        return array_merge_recursive($defaultHeaders, $additionalHeaders);
+        $additionalNames = array_change_key_case($additionalHeaders);
+
+        foreach (array_keys($defaultHeaders) as $name) {
+            if (array_key_exists(strtolower($name), $additionalNames)) {
+                unset($defaultHeaders[$name]);
+            }
+        }
+
+        return array_merge($defaultHeaders, $additionalHeaders);
+    }
+
+    /**
+     * Encode a single URL path segment, so that values like external IDs cannot change the requested path.
+     *
+     * @param string $segment
+     * @return string
+     * @throws SalesforceException If the segment is a relative path reference
+     */
+    protected function encodePathSegment(string $segment): string
+    {
+        /* dots are not percent-encoded and would be resolved as relative path by the HTTP client */
+        if ($segment === '.' || $segment === '..') {
+            throw new SalesforceException("Invalid URL path segment \"{$segment}\"");
+        }
+
+        return rawurlencode($segment);
     }
 }

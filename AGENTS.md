@@ -5,6 +5,7 @@ Guidance for AI coding agents working in this repository.
 ## Working rules
 
 - **Never commit.** Do not run `git commit`, `git push`, `git tag` or create pull requests. Leave changes in the working tree; the maintainer reviews and commits them.
+- **Always suggest a commit message** in English after changing files. Match the existing history: short, lowercase, past tense (e.g. `updated composer dependencies`).
 - **English everywhere in the project**: code, comments, PHPDoc, documentation, changelog, file names and suggested commit messages.
 - **German in conversation**: talk to the maintainer in German.
 - `IMPROVEMENTS.md` is a local, numbered backlog. It is ignored through `.git/info/exclude` and must never be committed. It may be missing in other clones.
@@ -14,7 +15,7 @@ Guidance for AI coding agents working in this repository.
 
 `ehaerer/php-salesforce-rest-api` is a small PHP wrapper around the Salesforce REST API, distributed as a Composer library via Packagist (MIT license). It is a fork of `bjsmasth/php-salesforce-rest-api`, with later work from the Cleeng and jerkob forks.
 
-- PHP `>=8.2`, `ext-json`, `guzzlehttp/guzzle ^7.19`
+- PHP `>=8.3`, `ext-json`, `guzzlehttp/guzzle ^7.19`
 - Dev dependency: `ergebnis/composer-normalize`
 - Autoloading: PSR-4, `EHAERER\Salesforce\` maps to `src/`
 - Default Salesforce API version: `v61.0`
@@ -31,13 +32,13 @@ Guidance for AI coding agents working in this repository.
 | `src/Exception/SalesforceAuthenticationException.php` | Thrown on 4xx responses during authentication |
 | `example/index.php` | Runnable demo and ddev docroot |
 | `example/config.sample.php` | Template for `example/config.php` |
-| `.ddev/config.yaml` | Local environment (PHP 8.2, nginx-fpm) |
+| `.ddev/config.yaml` | Local environment (PHP 8.3, nginx-fpm) |
 
 ## Architecture
 
 1. `PasswordAuthentication` receives the OAuth form parameters (`grant_type`, `client_id`, `client_secret`, `username`, `password` with the security token appended).
-2. `setEndpoint()` selects the login host. The default is `https://login.salesforce.com/`; sandboxes use `https://test.salesforce.com/`. **The trailing slash is required**, because the token path is appended directly.
-3. `authenticate()` posts to `services/oauth2/token` and stores the access token and instance URL. Calling the getters before it succeeds raises a PHP `Error` (uninitialized typed property).
+2. `setEndpoint()` selects the login host. The default is `https://login.salesforce.com/`; sandboxes use `https://test.salesforce.com/`. A trailing slash is optional.
+3. `authenticate()` posts to `services/oauth2/token` and stores the access token and instance URL. Calling the getters before it succeeds throws `SalesforceAuthenticationException`, as does an incomplete token response.
 4. The caller passes both values to `new SalesforceFunctions($instanceUrl, $accessToken, $apiVersion)`. The two classes are otherwise independent; there is no automatic token refresh.
 
 ### `SalesforceFunctions` methods
@@ -57,16 +58,16 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 
 ### Error handling
 
-- 4xx responses are converted to `SalesforceException`, **except in `query()`**, which lets Guzzle's `ClientException` through.
+- 4xx responses are converted to `SalesforceException`. `getErrors()` is empty if the body is not JSON.
+- A missing instance URL or access token throws `SalesforceException`.
 - 5xx and connection errors always surface as Guzzle exceptions (`GuzzleException`).
 - An unexpected success status raises `SalesforceException` without `getErrors()` data.
 
 ### Known pitfalls
 
-- `customEndpoint()` only accepts a string and JSON-encodes it again, so an already encoded JSON string arrives double-encoded.
-- Additional headers are merged with `array_merge_recursive`, so they append to defaults such as `Content-type` and cannot replace them.
-- A 4xx response with a non-JSON body causes a `TypeError` in `setErrors()`.
-- Object names, field names and IDs are not URL-encoded.
+- `customEndpoint()` sends strings as raw body, JSON-encodes other data and sends no body for `null`. Its path is not encoded.
+- Additional headers replace defaults of the same name, including `Authorization`.
+- Object names, field names and IDs are encoded by `encodePathSegment()`. Pass raw values; use it for new path parameters too.
 - Every method creates its own `GuzzleHttp\Client`, so HTTP calls cannot be mocked by injection.
 
 Update this section when one of these is fixed.
@@ -97,7 +98,7 @@ Copy `example/config.sample.php` to `example/config.php`, add credentials, then 
 - Follow `.editorconfig`: UTF-8, LF, 4 spaces for PHP, 2 for YAML, final newline. `composer.json` is the exception: it uses 2 spaces.
 - Match the existing style: typed properties, parameters and return values, plus PHPDoc with `@throws`.
 - This is a public library. Treat signature, return type and exception changes as breaking, and point them out.
-- Code must run on PHP 8.2 while `composer.json` allows it.
+- Code must run on PHP 8.3 while `composer.json` allows it.
 - The default API version appears twice in `src/SalesforceFunctions.php` (constant and property default) and also in `example/index.php`. The README example sets its own version. Keep them consistent.
 - For user-visible changes, update the README usage section and its changelog (newest first, `DD.MM.YYYY` headings).
 

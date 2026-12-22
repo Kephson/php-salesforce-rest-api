@@ -70,10 +70,15 @@ class PasswordAuthentication implements AuthenticationInterface
 
         $response = json_decode($request->getBody(), true);
 
-        if ($response) {
-            $this->accessToken = $response['access_token'];
-            $this->instanceUrl = $response['instance_url'];
+        if (empty($response['access_token']) || empty($response['instance_url'])) {
+            throw new SalesforceAuthenticationException(
+                'Salesforce authentication response does not contain an access token and instance URL',
+                $request->getStatusCode()
+            );
         }
+
+        $this->accessToken = $response['access_token'];
+        $this->instanceUrl = $response['instance_url'];
     }
 
     /**
@@ -81,22 +86,32 @@ class PasswordAuthentication implements AuthenticationInterface
      */
     public function setEndpoint(string $endPoint): void
     {
-        $this->endPoint = $endPoint;
+        $this->endPoint = rtrim($endPoint, '/') . '/';
     }
 
     /**
      * @return string
+     * @throws SalesforceAuthenticationException If not authenticated yet
      */
     public function getAccessToken(): string
     {
+        if (!isset($this->accessToken)) {
+            throw new SalesforceAuthenticationException('Not authenticated. Call authenticate() first.');
+        }
+
         return $this->accessToken;
     }
 
     /**
      * @return string
+     * @throws SalesforceAuthenticationException If not authenticated yet
      */
     public function getInstanceUrl(): string
     {
+        if (!isset($this->instanceUrl)) {
+            throw new SalesforceAuthenticationException('Not authenticated. Call authenticate() first.');
+        }
+
         return $this->instanceUrl;
     }
 }
