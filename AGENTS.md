@@ -31,7 +31,7 @@ Guidance for AI coding agents working in this repository.
 | `src/Authentication/ClientCredentialsAuthentication.php` | OAuth 2.0 client credentials flow (needs a My Domain URL) |
 | `src/Authentication/JwtBearerAuthentication.php` | OAuth 2.0 JWT bearer flow, RS256 (needs `ext-openssl`) |
 | `src/Authentication/RefreshTokenAuthentication.php` | OAuth 2.0 refresh token flow |
-| `src/Authentication/PasswordAuthentication.php` | OAuth 2.0 username-password flow (legacy) |
+| `src/Authentication/PasswordAuthentication.php` | OAuth 2.0 username-password flow. Deprecated: Salesforce retires it on 2027-02-20. Do not extend it or use it in examples |
 | `src/Exception/SalesforceException.php` | Base exception; `getErrors()` returns the decoded Salesforce error body |
 | `src/Exception/SalesforceAuthenticationException.php` | Thrown on 4xx responses during authentication |
 | `example/index.php` | Runnable demo (client credentials flow) and ddev docroot |

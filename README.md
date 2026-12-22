@@ -65,7 +65,7 @@ See [Authentication](#authentication) for the matching PHP classes.
 
 **Username-password**
 
-External Client Apps do not support this flow. It only works with an existing Connected App.
+Do not use this flow for new integrations. External Client Apps do not support it, and Salesforce retires it on 20.02.2027.
 
 ### 3. Get the credentials
 
@@ -86,7 +86,7 @@ All authentication classes share the methods `setEndpoint()`, `authenticate()`, 
 | `ClientCredentialsAuthentication` | Client credentials | Server-to-server, runs as the user assigned to the app |
 | `JwtBearerAuthentication` | JWT bearer | Server-to-server with a certificate, for a given user |
 | `RefreshTokenAuthentication` | Refresh token | Renew access after a user has authorized the app |
-| `PasswordAuthentication` | Username-password | Legacy, only with existing Connected Apps, blocked by default in orgs created in Summer '23 or later |
+| `PasswordAuthentication` | Username-password | **Deprecated**, stops working on 20.02.2027 |
 
 #### Client credentials
 
@@ -133,7 +133,11 @@ If you use a My Domain URL as endpoint, also pass the named argument `audience: 
     $refreshToken = $salesforce->getRefreshToken();
 ```
 
-#### Username-password
+#### Username-password (deprecated)
+
+> **Warning:** Salesforce [retires this flow on 20.02.2027](https://help.salesforce.com/s/articleView?id=005461279&language=en_US&type=1) without opt-out. After that date, `PasswordAuthentication` can no longer log in. Switch to client credentials or JWT bearer before then.
+
+The flow only works with an existing Connected App and is blocked by default in orgs created in Summer '23 or later.
 
 ```bash
     $options = [
@@ -238,6 +242,7 @@ If you use a My Domain URL as endpoint, also pass the named argument `audience: 
 
 ##### Unreleased #####
 - added `ClientCredentialsAuthentication`, `JwtBearerAuthentication` and `RefreshTokenAuthentication`
+- deprecated `PasswordAuthentication`, Salesforce retires the username-password flow on 20.02.2027
 - updated setup guide for External Client Apps
 - switched example to the client credentials flow, an existing `example/config.php` has to be adapted
 - raised PHP version to minimum version >= 8.3
