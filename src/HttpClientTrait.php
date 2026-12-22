@@ -5,6 +5,7 @@ namespace EHAERER\Salesforce;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
+use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -14,6 +15,12 @@ use Psr\Http\Message\ResponseInterface;
  */
 trait HttpClientTrait
 {
+
+    /**
+     * Timeouts of the default client in seconds. A custom client uses its own settings.
+     */
+    private const float DEFAULT_TIMEOUT = 120.0;
+    private const float DEFAULT_CONNECT_TIMEOUT = 10.0;
 
     /**
      * Default client, reused to keep connections open. It is static because a Guzzle client cannot be
@@ -27,7 +34,35 @@ trait HttpClientTrait
     private ?ClientInterface $httpClient = null;
 
     /**
-     * Use a custom Guzzle client, e.g. to set timeouts or a proxy, to add middleware or to mock requests.
+     * @var float|null
+     */
+    private ?float $timeout = null;
+
+    /**
+     * @var float|null
+     */
+    private ?float $connectTimeout = null;
+
+    /**
+     * Set the timeouts of this object in seconds. They also replace the settings of a custom client.
+     *
+     * @param float|null $timeout Maximum duration of a whole request, 0 for no limit, null for the client setting
+     * @param float|null $connectTimeout Maximum duration of the connection setup, 0 for the limit of the
+     *                                   HTTP handler, null for the client setting
+     * @throws InvalidArgumentException If a timeout is negative
+     */
+    public function setTimeouts(?float $timeout = null, ?float $connectTimeout = null): void
+    {
+        if ($timeout < 0 || $connectTimeout < 0) {
+            throw new InvalidArgumentException('Timeouts must not be negative');
+        }
+
+        $this->timeout = $timeout;
+        $this->connectTimeout = $connectTimeout;
+    }
+
+    /**
+     * Use a custom Guzzle client, e.g. to set a proxy, to add middleware or to mock requests.
      *
      * @param ClientInterface $httpClient
      */
@@ -45,9 +80,17 @@ trait HttpClientTrait
      */
     protected function sendHttpRequest(string $method, string $url, array $options): ResponseInterface
     {
-        $client = $this->httpClient ?? self::$defaultHttpClient ??= new Client();
+        $client = $this->httpClient ?? self::$defaultHttpClient ??= new Client([
+            'timeout' => self::DEFAULT_TIMEOUT,
+            'connect_timeout' => self::DEFAULT_CONNECT_TIMEOUT,
+        ]);
+
+        $timeouts = array_filter(
+            ['timeout' => $this->timeout, 'connect_timeout' => $this->connectTimeout],
+            static fn(?float $seconds): bool => $seconds !== null
+        );
 
         /* error handling relies on exceptions, even if they are disabled in a custom client */
-        return $client->request($method, $url, ['http_errors' => true] + $options);
+        return $client->request($method, $url, ['http_errors' => true] + $options + $timeouts);
     }
 }

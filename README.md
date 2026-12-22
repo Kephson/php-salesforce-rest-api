@@ -392,9 +392,23 @@ This also works with a stored access token, `authenticate()` is then only called
 - If the new login fails, the API methods throw a `SalesforceAuthenticationException`.
 - Do not serialize `$salesforceFunctions` afterwards, e.g. into a session. It then contains the credentials of the authentication object.
 
+### Timeouts
+
+By default, a request is cancelled after 120 seconds and a connection attempt after 10 seconds. Change the limits with `setTimeouts()`, which is available in all authentication classes and `SalesforceFunctions`:
+
+```php
+    /* before calling authenticate() */
+    $salesforce->setTimeouts(timeout: 15, connectTimeout: 5);
+
+    /* e.g. for long-running custom endpoints, 0 disables the limit for the request */
+    $salesforceFunctions->setTimeouts(timeout: 600, connectTimeout: 5);
+```
+
+An omitted value or `null` keeps the default. A timeout throws a Guzzle exception. Salesforce may still have processed the request, so check this before repeating a write request.
+
 ### Custom HTTP client
 
-All authentication classes and `SalesforceFunctions` accept a custom [Guzzle client](https://docs.guzzlephp.org/en/stable/quickstart.html), e.g. to set timeouts or a proxy, to add middleware for logging and retries, or to mock requests in tests. By default there is no timeout.
+All authentication classes and `SalesforceFunctions` accept a custom [Guzzle client](https://docs.guzzlephp.org/en/stable/quickstart.html), e.g. to set a proxy, to add middleware for logging and retries, or to mock requests in tests. The default timeouts do not apply to a custom client. Set them in the client or with `setTimeouts()`, which takes precedence.
 
 ```php
     $httpClient = new \GuzzleHttp\Client([
@@ -415,7 +429,7 @@ If you log requests, make sure not to log the `Authorization` header and the bod
 | --- | --- |
 | `SalesforceAuthenticationException` | The login fails with a client error (4xx), the token response is incomplete or `authenticate()` was not called |
 | `SalesforceException` | A request fails with a client error (4xx) or returns an unexpected status code, or the access token or instance URL is missing |
-| `GuzzleHttp\Exception\GuzzleException` | Server errors (5xx) and connection problems |
+| `GuzzleHttp\Exception\GuzzleException` | Server errors (5xx), connection problems and timeouts |
 
 `SalesforceAuthenticationException` extends `SalesforceException`, so catching the latter covers both.
 
@@ -435,6 +449,8 @@ If you log requests, make sure not to log the `Authorization` header and the bod
 #### Changelog: ####
 
 ##### Unreleased #####
+- [breaking] requests are cancelled after 120 seconds and connection attempts after 10 seconds, custom HTTP clients keep their own settings
+- added `setTimeouts()` to change the timeouts
 - added `enableReauthentication()` to log in again automatically if the session has expired
 - added `setHttpClient()` to use a custom Guzzle client for authentication and API requests
 - added `getRecord()`, `search()` and `limits()`

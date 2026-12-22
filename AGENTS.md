@@ -26,7 +26,7 @@ Guidance for AI coding agents working in this repository.
 | Path | Purpose |
 | --- | --- |
 | `src/SalesforceFunctions.php` | Main class: query, CRUD, describe and custom endpoint calls |
-| `src/HttpClientTrait.php` | `setHttpClient()` and request sending for all authentication classes and `SalesforceFunctions` |
+| `src/HttpClientTrait.php` | `setHttpClient()`, `setTimeouts()` and request sending for all authentication classes and `SalesforceFunctions` |
 | `src/Authentication/AuthenticationInterface.php` | Contract: `getAccessToken()`, `getInstanceUrl()` |
 | `src/Authentication/AbstractAuthentication.php` | Shared token request, response validation and getters |
 | `src/Authentication/ClientCredentialsAuthentication.php` | OAuth 2.0 client credentials flow (needs a My Domain URL) |
@@ -77,7 +77,7 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 
 - 4xx responses are converted to `SalesforceException`. `getErrors()` is empty if the body is not JSON.
 - A missing instance URL or access token throws `SalesforceException`.
-- 5xx and connection errors always surface as Guzzle exceptions (`GuzzleException`).
+- 5xx, connection errors and timeouts always surface as Guzzle exceptions (`GuzzleException`).
 - An unexpected success status raises `SalesforceException` without `getErrors()` data.
 
 ### Known pitfalls
@@ -87,6 +87,7 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 - Additional headers replace defaults of the same name, including `Authorization`.
 - Object names, field names and IDs are encoded by `encodePathSegment()`. Pass raw values; use it for new path parameters too.
 - Send API requests through the private methods `requestJson()` (decoded response) or `request()` (PSR-7 response) in `SalesforceFunctions`. They handle authorization, expired sessions, errors and expected status codes. Send token requests through `sendHttpRequest()` from `HttpClientTrait`, never through a new `GuzzleHttp\Client`. Otherwise custom clients and mocks set with `setHttpClient()` are bypassed.
+- The default timeouts (120 s, 10 s to connect) are set in the default client only, so custom clients keep their own. Values from `setTimeouts()` are sent as request options and override both. The authentication object used for re-authentication has its own timeouts.
 - The default client is static, so objects stay serializable. Do not store it in an instance property.
 
 Update this section when one of these is fixed.
