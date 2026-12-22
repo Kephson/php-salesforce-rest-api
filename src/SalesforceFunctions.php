@@ -150,8 +150,9 @@ class SalesforceFunctions
      */
     public function query(string $query, array $additionalHeaders = []): mixed
     {
-        return $this->requestQueryPage(
-            "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/query",
+        return $this->requestJson(
+            'GET',
+            "{$this->getDataUrl()}/query",
             $additionalHeaders,
             ['query' => ['q' => $query]]
         );
@@ -174,7 +175,7 @@ class SalesforceFunctions
             throw new SalesforceException("Invalid nextRecordsUrl \"{$nextRecordsUrl}\"");
         }
 
-        return $this->requestQueryPage($this->getInstanceUrl() . $nextRecordsUrl, $additionalHeaders);
+        return $this->requestJson('GET', $this->getInstanceUrl() . $nextRecordsUrl, $additionalHeaders);
     }
 
     /**
@@ -211,30 +212,6 @@ class SalesforceFunctions
 
             $page = $this->queryMore($page['nextRecordsUrl'], $additionalHeaders);
         }
-    }
-
-    /**
-     * @param string $url
-     * @param array<string, string> $additionalHeaders
-     * @param array<string, mixed> $options Additional Guzzle request options
-     * @return mixed
-     * @throws GuzzleException
-     * @throws SalesforceException
-     */
-    private function requestQueryPage(string $url, array $additionalHeaders, array $options = []): mixed
-    {
-        $headers = $this->getHeaders(
-            ['Authorization' => "OAuth {$this->getAccessToken()}"],
-            $additionalHeaders
-        );
-
-        try {
-            $request = $this->sendApiRequest('GET', $url, ['headers' => $headers] + $options);
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
-        }
-
-        return json_decode($request->getBody(), true);
     }
 
     /**
@@ -516,6 +493,226 @@ class SalesforceFunctions
     }
 
     /**
+     * Get a record by its Salesforce ID.
+     *
+     * @param string $object
+     * @param string $id
+     * @param string[] $fields Field names, all accessible fields if empty
+     * @param array<string, string> $additionalHeaders
+     * @return array<string, mixed>|mixed The decoded record
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function getRecord(string $object, string $id, array $fields = [], array $additionalHeaders = []): mixed
+    {
+        return $this->requestJson(
+            'GET',
+            "{$this->getDataUrl()}/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($id)}",
+            $additionalHeaders,
+            $fields === [] ? [] : ['query' => ['fields' => implode(',', $fields)]]
+        );
+    }
+
+    /**
+     * Run a SOSL search.
+     *
+     * @param string $search A SOSL search, e.g. FIND {Acme} IN NAME FIELDS RETURNING Account(Id,Name)
+     * @param array<string, string> $additionalHeaders
+     * @return array<string, mixed>|mixed The decoded response, the records are in `searchRecords`
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function search(string $search, array $additionalHeaders = []): mixed
+    {
+        return $this->requestJson('GET', "{$this->getDataUrl()}/search", $additionalHeaders, ['query' => ['q' => $search]]);
+    }
+
+    /**
+     * Get the limits of the org with their maximum and remaining values, e.g. DailyApiRequests.
+     *
+     * @param array<string, string> $additionalHeaders
+     * @return array<string, array<string, mixed>>|mixed
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function limits(array $additionalHeaders = []): mixed
+    {
+        return $this->requestJson('GET', "{$this->getDataUrl()}/limits", $additionalHeaders);
+    }
+
+    /**
+     * Create up to 200 records in one API call.
+     *
+     * Failed records do not throw an exception, check `success` of every result.
+     *
+     * @param string $object Object type, a record can override it with its own `attributes`
+     * @param array<array<string, mixed>> $records
+     * @param bool $allOrNone Roll back all records if one fails
+     * @param array<string, string> $additionalHeaders
+     * @return array<int, array<string, mixed>>|mixed One result per record with `id`, `success` and `errors`
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function createMany(string $object, array $records, bool $allOrNone = false, array $additionalHeaders = []): mixed
+    {
+        return $this->requestJson(
+            'POST',
+            "{$this->getDataUrl()}/composite/sobjects",
+            $additionalHeaders,
+            ['json' => $this->getCollectionData($object, $records, $allOrNone)]
+        );
+    }
+
+    /**
+     * Get multiple records of one object type in one API call.
+     *
+     * @param string $object
+     * @param string[] $ids
+     * @param string[] $fields
+     * @param array<string, string> $additionalHeaders
+     * @return array<int, array<string, mixed>|null>|mixed The records in the order of the IDs, null for records that cannot be read
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function retrieveMany(string $object, array $ids, array $fields, array $additionalHeaders = []): mixed
+    {
+        /* POST instead of GET, the URL would get too long with many IDs */
+        return $this->requestJson(
+            'POST',
+            "{$this->getDataUrl()}/composite/sobjects/{$this->encodePathSegment($object)}",
+            $additionalHeaders,
+            ['json' => ['ids' => array_values($ids), 'fields' => array_values($fields)]]
+        );
+    }
+
+    /**
+     * Update up to 200 records in one API call.
+     *
+     * Failed records do not throw an exception, check `success` of every result.
+     *
+     * @param string $object Object type, a record can override it with its own `attributes`
+     * @param array<array<string, mixed>> $records Each record has to contain its `id`
+     * @param bool $allOrNone Roll back all records if one fails
+     * @param array<string, string> $additionalHeaders
+     * @return array<int, array<string, mixed>>|mixed One result per record with `id`, `success` and `errors`
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function updateMany(string $object, array $records, bool $allOrNone = false, array $additionalHeaders = []): mixed
+    {
+        return $this->requestJson(
+            'PATCH',
+            "{$this->getDataUrl()}/composite/sobjects",
+            $additionalHeaders,
+            ['json' => $this->getCollectionData($object, $records, $allOrNone)]
+        );
+    }
+
+    /**
+     * Create or update up to 200 records in one API call, matched by an external ID field.
+     *
+     * Failed records do not throw an exception, check `success` of every result.
+     *
+     * @param string $object
+     * @param string $field Name of the external ID field
+     * @param array<array<string, mixed>> $records Each record has to contain the external ID field
+     * @param bool $allOrNone Roll back all records if one fails
+     * @param array<string, string> $additionalHeaders
+     * @return array<int, array<string, mixed>>|mixed One result per record with `id`, `success` and `errors`
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function upsertMany(string $object, string $field, array $records, bool $allOrNone = false, array $additionalHeaders = []): mixed
+    {
+        return $this->requestJson(
+            'PATCH',
+            "{$this->getDataUrl()}/composite/sobjects/{$this->encodePathSegment($object)}/{$this->encodePathSegment($field)}",
+            $additionalHeaders,
+            ['json' => $this->getCollectionData($object, $records, $allOrNone)]
+        );
+    }
+
+    /**
+     * Delete up to 200 records in one API call.
+     *
+     * Failed records do not throw an exception, check `success` of every result.
+     *
+     * @param string[] $ids Salesforce IDs, can belong to different object types
+     * @param bool $allOrNone Roll back all deletions if one fails
+     * @param array<string, string> $additionalHeaders
+     * @return array<int, array<string, mixed>>|mixed One result per record with `id`, `success` and `errors`
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function deleteMany(array $ids, bool $allOrNone = false, array $additionalHeaders = []): mixed
+    {
+        foreach ($ids as $id) {
+            /* IDs are joined by comma, so a manipulated value could delete additional records */
+            if (!is_string($id) || !ctype_alnum($id)) {
+                throw new SalesforceException('Invalid Salesforce ID in deleteMany()');
+            }
+        }
+
+        return $this->requestJson(
+            'DELETE',
+            "{$this->getDataUrl()}/composite/sobjects",
+            $additionalHeaders,
+            ['query' => ['ids' => implode(',', $ids), 'allOrNone' => $allOrNone ? 'true' : 'false']]
+        );
+    }
+
+    /**
+     * Run up to 25 dependent requests in one API call. Later requests can use results of earlier ones,
+     * e.g. @{newAccount.id}.
+     *
+     * Failed requests do not throw an exception, check `httpStatusCode` of every result.
+     *
+     * @see https://developer.salesforce.com/docs/platform/api-rest/guide/resources-composite-composite-post.html
+     *
+     * @param array<array<string, mixed>> $requests Each with `method`, `url`, `referenceId` and optional `body`.
+     *                                              URLs start with /services/data/, see {@see getApiVersion()}
+     * @param bool $allOrNone Roll back all requests if one fails
+     * @param array<string, string> $additionalHeaders
+     * @return array<string, mixed>|mixed The decoded response, the results are in `compositeResponse`
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function composite(array $requests, bool $allOrNone = false, array $additionalHeaders = []): mixed
+    {
+        return $this->requestJson(
+            'POST',
+            "{$this->getDataUrl()}/composite",
+            $additionalHeaders,
+            ['json' => ['allOrNone' => $allOrNone, 'compositeRequest' => array_values($requests)]]
+        );
+    }
+
+    /**
+     * Run up to 25 independent requests in one API call. Completed requests are never rolled back.
+     *
+     * Failed requests do not throw an exception, check `hasErrors` and `statusCode` of every result.
+     *
+     * @see https://developer.salesforce.com/docs/platform/api-rest/guide/requests-composite-batch.html
+     *
+     * @param array<array<string, mixed>> $requests Each with `method`, `url` and optional `richInput`.
+     *                                              URLs start with the API version, see {@see getApiVersion()}
+     * @param bool $haltOnError Do not run the remaining requests after a failed one
+     * @param array<string, string> $additionalHeaders
+     * @return array<string, mixed>|mixed The decoded response, the results are in `results`
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     */
+    public function batch(array $requests, bool $haltOnError = false, array $additionalHeaders = []): mixed
+    {
+        return $this->requestJson(
+            'POST',
+            "{$this->getDataUrl()}/composite/batch",
+            $additionalHeaders,
+            ['json' => ['haltOnError' => $haltOnError, 'batchRequests' => array_values($requests)]]
+        );
+    }
+
+    /**
      * @param string $customEndpoint all behind /services/
      * @param mixed $data Strings are sent unchanged as request body, null sends no body,
      *                    everything else is JSON-encoded
@@ -565,6 +762,69 @@ class SalesforceFunctions
         }
 
         return $request;
+    }
+
+    /**
+     * @return string Base URL of the REST API including the version
+     * @throws SalesforceException If no instance URL has been set
+     */
+    private function getDataUrl(): string
+    {
+        return "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}";
+    }
+
+    /**
+     * Request body for creating, updating and upserting multiple records.
+     *
+     * @param string $object
+     * @param array<array<string, mixed>> $records
+     * @param bool $allOrNone
+     * @return array<string, mixed>
+     */
+    private function getCollectionData(string $object, array $records, bool $allOrNone): array
+    {
+        return [
+            'allOrNone' => $allOrNone,
+            'records' => array_map(
+                static fn(array $record): array => array_merge(['attributes' => ['type' => $object]], $record),
+                array_values($records)
+            ),
+        ];
+    }
+
+    /**
+     * Send a request with authorization and decode the JSON response.
+     *
+     * @param string $method
+     * @param string $url
+     * @param array<string, string> $additionalHeaders
+     * @param array<string, mixed> $options Additional Guzzle request options
+     * @return mixed
+     * @throws GuzzleException
+     * @throws SalesforceException On client error or if the status code is not 200
+     */
+    private function requestJson(string $method, string $url, array $additionalHeaders, array $options = []): mixed
+    {
+        $headers = $this->getHeaders(
+            ['Authorization' => "OAuth {$this->getAccessToken()}"],
+            $additionalHeaders
+        );
+
+        try {
+            $response = $this->sendApiRequest($method, $url, ['headers' => $headers] + $options);
+        } catch (ClientException $e) {
+            throw SalesforceException::fromClientException($e);
+        }
+
+        $status = $response->getStatusCode();
+
+        if ($status !== 200) {
+            throw new SalesforceException(
+                "Error: call to URL {$url} failed with status {$status}, response: {$response->getReasonPhrase()}"
+            );
+        }
+
+        return json_decode($response->getBody(), true);
     }
 
     /**

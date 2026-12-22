@@ -220,6 +220,13 @@ To control the paging yourself, use `queryMore()`:
 #### Retrieve
 
 ```php
+    /* returns array with the selected fields of the record, or all fields without the third argument */
+    $account = $salesforceFunctions->getRecord('Account', $id, ['Id', 'Name']);
+```
+
+Use `retrieve()` to find a record by the value of a field:
+
+```php
     $additionalHeaders = ['key' => 'value'];
 
     /* returns array with the record, found by its Salesforce ID */
@@ -265,6 +272,90 @@ To control the paging yourself, use `queryMore()`:
 ```php
     $additionalHeaders = ['key' => 'value'];
     $salesforceFunctions->describe('Account', $additionalHeaders);
+```
+
+#### Search
+
+```php
+    /* SOSL search, the records are in $result['searchRecords'] */
+    $result = $salesforceFunctions->search('FIND {Acme} IN NAME FIELDS RETURNING Account(Id,Name)');
+```
+
+Escape user input in SOSL and SOQL yourself, it is not escaped by this package.
+
+#### Limits
+
+```php
+    $limits = $salesforceFunctions->limits();
+    $remainingApiCalls = $limits['DailyApiRequests']['Remaining'];
+```
+
+#### Multiple records
+
+Create, update, upsert or delete up to 200 records in one API call:
+
+```php
+    $results = $salesforceFunctions->createMany('Account', [
+        ['Name' => 'First account'],
+        ['Name' => 'Second account'],
+    ]);
+    $results = $salesforceFunctions->updateMany('Account', [['id' => $id, 'Name' => 'New name']]);
+    $results = $salesforceFunctions->upsertMany('Account', 'MyExternalId__c', [['MyExternalId__c' => '1', 'Name' => 'Name']]);
+    $results = $salesforceFunctions->deleteMany([$id]);
+
+    /* failed records do not throw an exception */
+    foreach ($results as $result) {
+        if (!$result['success']) {
+            print_r($result['errors']);
+        }
+    }
+
+    /* roll back all records if one fails */
+    $results = $salesforceFunctions->createMany('Account', [['Name' => 'Some name']], allOrNone: true);
+
+    /* records in the order of the IDs, null if a record cannot be read */
+    $accounts = $salesforceFunctions->retrieveMany('Account', [$id], ['Id', 'Name']);
+```
+
+#### Composite and batch
+
+Run up to 25 requests in one API call. With `composite()`, a request can use the results of earlier ones:
+
+```php
+    $path = '/services/data/' . $salesforceFunctions->getApiVersion();
+
+    $response = $salesforceFunctions->composite([
+        [
+            'method' => 'POST',
+            'url' => "$path/sobjects/Account",
+            'referenceId' => 'newAccount',
+            'body' => ['Name' => 'Some name'],
+        ],
+        [
+            'method' => 'POST',
+            'url' => "$path/sobjects/Contact",
+            'referenceId' => 'newContact',
+            'body' => ['LastName' => 'Doe', 'AccountId' => '@{newAccount.id}'],
+        ],
+    ], allOrNone: true);
+
+    /* failed requests do not throw an exception */
+    foreach ($response['compositeResponse'] as $result) {
+        print $result['referenceId'] . ': ' . $result['httpStatusCode'];
+    }
+```
+
+Use `batch()` for independent requests:
+
+```php
+    $version = $salesforceFunctions->getApiVersion();
+
+    $response = $salesforceFunctions->batch([
+        ['method' => 'GET', 'url' => "$version/limits"],
+        ['method' => 'PATCH', 'url' => "$version/sobjects/Account/$id", 'richInput' => ['Name' => 'New name']],
+    ]);
+
+    /* $response['hasErrors'] is true if a request failed, see statusCode in $response['results'] */
 ```
 
 #### Custom endpoint
@@ -346,6 +437,9 @@ If you log requests, make sure not to log the `Authorization` header and the bod
 ##### Unreleased #####
 - added `enableReauthentication()` to log in again automatically if the session has expired
 - added `setHttpClient()` to use a custom Guzzle client for authentication and API requests
+- added `getRecord()`, `search()` and `limits()`
+- added `createMany()`, `retrieveMany()`, `updateMany()`, `upsertMany()` and `deleteMany()` for up to 200 records per API call
+- added `composite()` and `batch()` to combine requests in one API call
 - the default HTTP client is reused for all requests
 - added `queryRecords()` and `queryMore()` to get query results with more than one page
 - added `ClientCredentialsAuthentication`, `JwtBearerAuthentication` and `RefreshTokenAuthentication`

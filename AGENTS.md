@@ -61,6 +61,16 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 | `upsert($object, $field, $id, $data)` | `PATCH /sobjects/{object}/{field}/{id}` | HTTP status code |
 | `delete($object, $id)` | `DELETE /sobjects/{object}/{id}` | `true` |
 | `describe($object)` | `GET /sobjects/{object}/describe/` | Decoded metadata |
+| `getRecord($object, $id, $fields)` | `GET /sobjects/{object}/{id}?fields=` | Decoded record |
+| `search($sosl)` | `GET /search?q=` | Decoded response with `searchRecords` |
+| `limits()` | `GET /limits` | Decoded limits |
+| `createMany($object, $records, $allOrNone)` | `POST /composite/sobjects` | Result per record |
+| `retrieveMany($object, $ids, $fields)` | `POST /composite/sobjects/{object}` | Records in ID order, `null` if not readable |
+| `updateMany($object, $records, $allOrNone)` | `PATCH /composite/sobjects` | Result per record |
+| `upsertMany($object, $field, $records, $allOrNone)` | `PATCH /composite/sobjects/{object}/{field}` | Result per record |
+| `deleteMany($ids, $allOrNone)` | `DELETE /composite/sobjects?ids=` | Result per record |
+| `composite($requests, $allOrNone)` | `POST /composite` | Decoded response with `compositeResponse` |
+| `batch($requests, $haltOnError)` | `POST /composite/batch` | Decoded response with `results` and `hasErrors` |
 | `customEndpoint($path, $data, $successStatusCode, $headers, $method)` | `{method} {instanceUrl}/services/{path}` | PSR-7 `ResponseInterface` |
 
 ### Error handling
@@ -72,6 +82,8 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 
 ### Known pitfalls
 
+- `*Many()`, `composite()` and `batch()` return HTTP 200 even if single records or requests fail. They do not throw in this case, callers have to check the results.
+- Use the private `requestJson()` for new methods that expect status 200 and a JSON response. The older methods still contain their own request code.
 - `customEndpoint()` sends strings as raw body, JSON-encodes other data and sends no body for `null`. Its path is not encoded.
 - Additional headers replace defaults of the same name, including `Authorization`.
 - Object names, field names and IDs are encoded by `encodePathSegment()`. Pass raw values; use it for new path parameters too.
