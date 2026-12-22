@@ -34,7 +34,7 @@ Guidance for AI coding agents working in this repository.
 | `src/Authentication/PasswordAuthentication.php` | OAuth 2.0 username-password flow (legacy) |
 | `src/Exception/SalesforceException.php` | Base exception; `getErrors()` returns the decoded Salesforce error body |
 | `src/Exception/SalesforceAuthenticationException.php` | Thrown on 4xx responses during authentication |
-| `example/index.php` | Runnable demo and ddev docroot |
+| `example/index.php` | Runnable demo (client credentials flow) and ddev docroot |
 | `example/config.sample.php` | Template for `example/config.php` |
 | `.ddev/config.yaml` | Local environment (PHP 8.3, nginx-fpm) |
 

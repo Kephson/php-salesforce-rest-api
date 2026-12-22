@@ -3,11 +3,12 @@
  * you can test this script with ddev local: https://github.com/drud/ddev/
  * 1. start ddev with 'ddev start'
  * 2. load all packages with 'ddev composer update'
- * 3. copy /example/config.sample.php to /example/config.php and add your Salesforce credentials
+ * 3. copy /example/config.sample.php to /example/config.php and add the credentials
+ *    of your External Client App and your My Domain URL (see "Getting Started" in README.md)
  * 4. call the script via https://php-sf-rest-api.local/
 */
 
-use EHAERER\Salesforce\Authentication\PasswordAuthentication;
+use EHAERER\Salesforce\Authentication\ClientCredentialsAuthentication;
 use EHAERER\Salesforce\Exception\SalesforceAuthenticationException;
 use EHAERER\Salesforce\Exception\SalesforceException;
 use EHAERER\Salesforce\SalesforceFunctions;
@@ -16,16 +17,21 @@ use GuzzleHttp\Exception\GuzzleException;
 if (!file_exists('../vendor/autoload.php')) {
     print 'Before you can start: please do a "composer install" or "composer update" to load the dependencies.';
 } else if (!file_exists('config.php')) {
-    print 'Before you can start: please copy config.example.php to config.php and add your app configuration.';
+    print 'Before you can start: please copy config.sample.php to config.php and add your app configuration.';
 } else {
     require_once '../vendor/autoload.php';
     $options = require 'config.php';
 
-    $salesforce = new PasswordAuthentication($options);
-    $development = true; // set by default to sandbox
-    /* Sandbox: https://test.salesforce.com/, Production: https://login.salesforce.com/ */
-    $endPoint = $development ? 'https://test.salesforce.com/' : 'https://login.salesforce.com/';
-    $salesforce->setEndpoint($endPoint);
+    if (!isset($options['client_id'], $options['client_secret'], $options['endpoint'])) {
+        print 'Please add client_id, client_secret and endpoint to config.php, see config.sample.php.';
+        return;
+    }
+
+    $salesforce = new ClientCredentialsAuthentication(
+        $options['client_id'],
+        $options['client_secret'],
+        $options['endpoint']
+    );
     $errorMessage = 'Error-Message: ';
 
     try {

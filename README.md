@@ -75,7 +75,7 @@ Open the `Settings` tab of the app and click `Consumer Key and Secret` in the `O
 
 ### Example
 
-See a full example which could be tested with [ddev local](https://github.com/drud/ddev/) in [/example folder](example/) folder. It uses the username-password flow and therefore needs an existing Connected App.
+See a full example which could be tested with [ddev local](https://github.com/drud/ddev/) in [/example folder](example/) folder. It uses the client credentials flow. **Every page load creates a Lead**, so use a sandbox.
 
 ### Authentication
 
@@ -236,6 +236,7 @@ If you use a My Domain URL as endpoint, also pass the named argument `audience: 
 ##### Unreleased #####
 - added `ClientCredentialsAuthentication`, `JwtBearerAuthentication` and `RefreshTokenAuthentication`
 - updated setup guide for External Client Apps
+- switched example to the client credentials flow, an existing `example/config.php` has to be adapted
 - raised PHP version to minimum version >= 8.3
 - [breaking] `query()` throws a `SalesforceException` on client errors (4xx) like all other methods, instead of a Guzzle `ClientException`
 - [breaking] `customEndpoint()` sends strings unchanged instead of JSON-encoding them again, and also accepts arrays and other JSON-encodable data
