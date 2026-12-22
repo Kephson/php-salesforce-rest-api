@@ -454,12 +454,24 @@ If you log requests, make sure not to log the `Authorization` header and the bod
 
 The Guzzle exception contains the request, including the access token or the login credentials. Do not log or dump it completely.
 
+### Development
+
+Run the tests with [ddev](https://github.com/ddev/ddev). They use mocked responses and need no Salesforce org:
+
+```bash
+ddev start
+ddev composer install
+ddev composer test
+```
+
 #### Changelog: ####
 
 ##### Unreleased #####
 - [breaking] successful responses with invalid JSON throw a `SalesforceException` instead of returning `null`
 - [breaking] `update()` has the return type `int` instead of `mixed`, only relevant for classes that override it
 - [breaking] removed unused property `PasswordAuthentication::$client`
+- added PHPUnit tests
+- added missing requirement `ext-ctype`
 - secrets are hidden in the stack trace arguments of this package
 - [breaking] server errors (5xx), connection problems and timeouts throw a `SalesforceException` or `SalesforceAuthenticationException` instead of a Guzzle exception, which is available through `getPrevious()`
 - added `SalesforceFunctions::fromAuthentication()` to create an instance from any `AuthenticationInterface` object

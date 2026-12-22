@@ -31,12 +31,13 @@
   ],
   "require": {
     "php": ">=8.3",
+    "ext-ctype": "*",
     "ext-json": "*",
-    "guzzlehttp/guzzle": "^7.19",
-	  "ext-ctype": "*"
+    "guzzlehttp/guzzle": "^7.19"
   },
   "require-dev": {
-    "ergebnis/composer-normalize": "^2.52"
+    "ergebnis/composer-normalize": "^2.52",
+    "phpunit/phpunit": "^12.0"
   },
   "suggest": {
     "ext-openssl": "Required for the OAuth 2.0 JWT bearer flow"
@@ -46,9 +47,17 @@
       "EHAERER\\Salesforce\\": "src/"
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "EHAERER\\Salesforce\\Tests\\": "tests/"
+    }
+  },
   "config": {
     "allow-plugins": {
       "ergebnis/composer-normalize": true
     }
+  },
+  "scripts": {
+    "test": "phpunit"
   }
 }

@@ -1,4 +1,5 @@
 vendor/
+.phpunit.cache/
 
 # remove PHPStorm folders
 *.idea

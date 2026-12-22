@@ -15,8 +15,8 @@ Guidance for AI coding agents working in this repository.
 
 `ehaerer/php-salesforce-rest-api` is a small PHP wrapper around the Salesforce REST API, distributed as a Composer library via Packagist (MIT license). It is a fork of `bjsmasth/php-salesforce-rest-api`, with later work from the Cleeng and jerkob forks.
 
-- PHP `>=8.3`, `ext-json`, `guzzlehttp/guzzle ^7.19`; `ext-openssl` is suggested for the JWT bearer flow
-- Dev dependency: `ergebnis/composer-normalize`
+- PHP `>=8.3`, `ext-ctype`, `ext-json`, `guzzlehttp/guzzle ^7.19`; `ext-openssl` is suggested for the JWT bearer flow
+- Dev dependencies: `phpunit/phpunit` (`^12`, the last major version for PHP 8.3), `ergebnis/composer-normalize`
 - Autoloading: PSR-4, `EHAERER\Salesforce\` maps to `src/`
 - Default Salesforce API version: `v68.0` (Winter '27)
 - No framework, no database use, no build step
@@ -35,6 +35,8 @@ Guidance for AI coding agents working in this repository.
 | `src/Authentication/PasswordAuthentication.php` | OAuth 2.0 username-password flow. Deprecated: Salesforce retires it on 2027-02-20. Do not extend it or use it in examples |
 | `src/Exception/SalesforceException.php` | Base exception; `getErrors()` returns the decoded Salesforce error body, `getErrorCode()` the first error code |
 | `src/Exception/SalesforceAuthenticationException.php` | Thrown if the authentication fails |
+| `tests/` | PHPUnit tests, `MockHttpClientTrait` provides mocked HTTP clients |
+| `phpunit.xml.dist` | PHPUnit configuration |
 | `example/index.php` | Runnable demo (client credentials flow) and ddev docroot |
 | `example/config.sample.php` | Template for `example/config.php` |
 | `.ddev/config.yaml` | Local environment (PHP 8.3, nginx-fpm) |
@@ -100,13 +102,21 @@ The host may not have PHP or Composer; run everything through ddev.
 ```bash
 ddev start
 ddev composer install
+ddev composer test
 ddev composer validate --strict
 ddev composer normalize --dry-run
 ddev composer audit
-ddev exec 'find src example -name "*.php" | xargs -n1 php -l'
+ddev exec 'find src tests example -name "*.php" | xargs -n1 php -l'
 ```
 
-There are **no automated tests, static analysis, code style tooling or CI**. Run the checks above after a change, and state clearly what was not tested.
+There is **no static analysis, code style tooling or CI**. Run the checks above after a change, and state clearly what was not tested.
+
+### Tests
+
+- The tests use Guzzle's `MockHandler` and must never send real requests. They do not prove that Salesforce accepts a request.
+- Cover new API methods in `SalesforceFunctionsTest::provideApiCalls()`, this also runs the error tests for them. Methods with object names, field names or IDs in the path also belong into `providePathMethods()`.
+- Add a regression test for every bug fix.
+- Do not add keys or credentials as fixtures. The JWT tests create their keys at runtime.
 
 ### Running the example
 
