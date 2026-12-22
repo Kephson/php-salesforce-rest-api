@@ -24,7 +24,7 @@ class SalesforceException extends Exception
      */
     public static function fromClientException(ClientException $e): SalesforceException
     {
-        $responseString = $e->getResponse()->getBody()->getContents();
+        $responseString = (string)$e->getResponse()->getBody();
         $responseData = json_decode($responseString, true);
         $ret = new self(self::$errorMessage . ': ' . $e->getMessage(), $e->getResponse()->getStatusCode());
         $ret->setErrors(is_array($responseData) ? $responseData : []);

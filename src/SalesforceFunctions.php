@@ -5,6 +5,7 @@
 
 namespace EHAERER\Salesforce;
 
+use EHAERER\Salesforce\Authentication\AbstractAuthentication;
 use EHAERER\Salesforce\Exception\SalesforceException;
 use Generator;
 use GuzzleHttp\Exception\ClientException;
@@ -35,6 +36,11 @@ class SalesforceFunctions
      * @var string
      */
     protected string $apiVersion = self::DEFAULT_API_VERSION;
+
+    /**
+     * @var AbstractAuthentication|null
+     */
+    private ?AbstractAuthentication $authentication = null;
 
     /**
      * SalesforceFunctions constructor.
@@ -112,6 +118,19 @@ class SalesforceFunctions
     public function setApiVersion(string $apiVersion): void
     {
         $this->apiVersion = $apiVersion;
+    }
+
+    /**
+     * Log in again and repeat the request once if Salesforce rejects the access token as expired or invalid.
+     *
+     * Access token and instance URL of this object are updated afterwards. If the login fails,
+     * the API methods throw the exceptions of {@see AbstractAuthentication::authenticate()}.
+     *
+     * @param AbstractAuthentication $authentication Does not have to be authenticated yet
+     */
+    public function enableReauthentication(AbstractAuthentication $authentication): void
+    {
+        $this->authentication = $authentication;
     }
 
     /**
@@ -210,7 +229,7 @@ class SalesforceFunctions
         );
 
         try {
-            $request = $this->sendHttpRequest('GET', $url, ['headers' => $headers] + $options);
+            $request = $this->sendApiRequest('GET', $url, ['headers' => $headers] + $options);
         } catch (ClientException $e) {
             throw SalesforceException::fromClientException($e);
         }
@@ -243,7 +262,7 @@ class SalesforceFunctions
         );
 
         try {
-            $request = $this->sendHttpRequest(
+            $request = $this->sendApiRequest(
                 'GET',
                 $url,
                 [
@@ -289,7 +308,7 @@ class SalesforceFunctions
         );
 
         try {
-            $request = $this->sendHttpRequest(
+            $request = $this->sendApiRequest(
                 'POST',
                 $url,
                 [
@@ -340,7 +359,7 @@ class SalesforceFunctions
         );
 
         try {
-            $request = $this->sendHttpRequest(
+            $request = $this->sendApiRequest(
                 'PATCH',
                 $url,
                 [
@@ -388,7 +407,7 @@ class SalesforceFunctions
         );
 
         try {
-            $request = $this->sendHttpRequest(
+            $request = $this->sendApiRequest(
                 'PATCH',
                 $url,
                 [
@@ -432,7 +451,7 @@ class SalesforceFunctions
         );
 
         try {
-            $request = $this->sendHttpRequest(
+            $request = $this->sendApiRequest(
                 'DELETE',
                 $url,
                 [
@@ -474,7 +493,7 @@ class SalesforceFunctions
         );
 
         try {
-            $request = $this->sendHttpRequest(
+            $request = $this->sendApiRequest(
                 'GET',
                 $url,
                 [
@@ -528,7 +547,7 @@ class SalesforceFunctions
         }
 
         try {
-            $request = $this->sendHttpRequest(
+            $request = $this->sendApiRequest(
                 $method,
                 $url,
                 $options
@@ -546,6 +565,59 @@ class SalesforceFunctions
         }
 
         return $request;
+    }
+
+    /**
+     * Send a request to the API and handle an expired session, if enabled.
+     *
+     * @param string $method
+     * @param string $url Absolute URL starting with the instance URL
+     * @param array<string, mixed> $options Guzzle request options including the headers
+     * @return ResponseInterface
+     * @throws GuzzleException
+     * @throws SalesforceException If the new login fails
+     */
+    private function sendApiRequest(string $method, string $url, array $options): ResponseInterface
+    {
+        try {
+            return $this->sendHttpRequest($method, $url, $options);
+        } catch (ClientException $e) {
+            $authorization = "OAuth {$this->getAccessToken()}";
+
+            /* a custom Authorization header cannot be renewed */
+            if (
+                $this->authentication === null
+                || ($options['headers']['Authorization'] ?? null) !== $authorization
+                || !$this->isSessionExpired($e->getResponse())
+            ) {
+                throw $e;
+            }
+        }
+
+        $path = substr($url, strlen($this->getInstanceUrl()));
+
+        $this->authentication->authenticate();
+        $this->setAccessToken($this->authentication->getAccessToken());
+        $this->setInstanceUrl($this->authentication->getInstanceUrl());
+
+        $options['headers']['Authorization'] = "OAuth {$this->getAccessToken()}";
+
+        return $this->sendHttpRequest($method, $this->getInstanceUrl() . $path, $options);
+    }
+
+    /**
+     * @param ResponseInterface $response
+     * @return bool
+     */
+    private function isSessionExpired(ResponseInterface $response): bool
+    {
+        if ($response->getStatusCode() !== 401) {
+            return false;
+        }
+
+        $errors = json_decode((string)$response->getBody(), true);
+
+        return is_array($errors) && ($errors[0]['errorCode'] ?? null) === 'INVALID_SESSION_ID';
     }
 
     /**

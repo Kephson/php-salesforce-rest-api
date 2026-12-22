@@ -276,6 +276,31 @@ To control the paging yourself, use `queryMore()`:
     $salesforceFunctions->customEndpoint('apex/myCustomEndpoint', $data, 200, $additionalHeaders);
 ```
 
+### Expired sessions
+
+Access tokens expire. Pass the authentication object to `enableReauthentication()` to log in again automatically. If Salesforce answers with `INVALID_SESSION_ID`, the login and the failed request are each repeated once:
+
+```php
+    $salesforceFunctions->enableReauthentication($salesforce);
+```
+
+This also works with a stored access token, `authenticate()` is then only called when needed:
+
+```php
+    $salesforceFunctions = new \EHAERER\Salesforce\SalesforceFunctions($storedInstanceUrl, $storedAccessToken);
+    $salesforceFunctions->enableReauthentication($salesforce);
+
+    $data = $salesforceFunctions->query('SELECT Id,Name FROM Account LIMIT 100');
+
+    /* store these values again, they may have changed */
+    $accessToken = $salesforceFunctions->getAccessToken();
+    $instanceUrl = $salesforceFunctions->getInstanceUrl();
+```
+
+- With `RefreshTokenAuthentication`, also store the value of `getRefreshToken()` after your requests.
+- If the new login fails, the API methods throw a `SalesforceAuthenticationException`.
+- Do not serialize `$salesforceFunctions` afterwards, e.g. into a session. It then contains the credentials of the authentication object.
+
 ### Custom HTTP client
 
 All authentication classes and `SalesforceFunctions` accept a custom [Guzzle client](https://docs.guzzlephp.org/en/stable/quickstart.html), e.g. to set timeouts or a proxy, to add middleware for logging and retries, or to mock requests in tests. By default there is no timeout.
@@ -319,6 +344,7 @@ If you log requests, make sure not to log the `Authorization` header and the bod
 #### Changelog: ####
 
 ##### Unreleased #####
+- added `enableReauthentication()` to log in again automatically if the session has expired
 - added `setHttpClient()` to use a custom Guzzle client for authentication and API requests
 - the default HTTP client is reused for all requests
 - added `queryRecords()` and `queryMore()` to get query results with more than one page

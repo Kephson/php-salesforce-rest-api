@@ -44,7 +44,7 @@ Guidance for AI coding agents working in this repository.
 1. An authentication class extends `AbstractAuthentication` and supplies the form parameters through `getTokenRequestParameters()`. Add new flows the same way; override `handleTokenResponse()` to read extra response fields. `PasswordAuthentication` takes the raw form parameters as an array, the others take named constructor arguments.
 2. `setEndpoint()` selects the login host. The default is `https://login.salesforce.com/`; sandboxes use `https://test.salesforce.com/`. A trailing slash is optional.
 3. `authenticate()` posts to `services/oauth2/token` and stores the access token and instance URL. Calling the getters before it succeeds throws `SalesforceAuthenticationException`, as does an incomplete token response.
-4. The caller passes both values to `new SalesforceFunctions($instanceUrl, $accessToken, $apiVersion)`. Authentication and API classes are otherwise independent; there is no automatic token refresh.
+4. The caller passes both values to `new SalesforceFunctions($instanceUrl, $accessToken, $apiVersion)`. They are otherwise independent, unless `enableReauthentication($authentication)` is called: a 401 with `INVALID_SESSION_ID` then triggers one new login and one retry.
 
 ### `SalesforceFunctions` methods
 
@@ -75,7 +75,7 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 - `customEndpoint()` sends strings as raw body, JSON-encodes other data and sends no body for `null`. Its path is not encoded.
 - Additional headers replace defaults of the same name, including `Authorization`.
 - Object names, field names and IDs are encoded by `encodePathSegment()`. Pass raw values; use it for new path parameters too.
-- Send all requests through `sendHttpRequest()` from `HttpClientTrait`, never through a new `GuzzleHttp\Client`. Otherwise custom clients and mocks set with `setHttpClient()` are bypassed.
+- Send API requests through `sendApiRequest()` in `SalesforceFunctions` (handles expired sessions) and token requests through `sendHttpRequest()` from `HttpClientTrait`, never through a new `GuzzleHttp\Client`. Otherwise custom clients and mocks set with `setHttpClient()` are bypassed.
 - The default client is static, so objects stay serializable. Do not store it in an instance property.
 
 Update this section when one of these is fixed.
