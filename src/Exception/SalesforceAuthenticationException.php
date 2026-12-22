@@ -2,26 +2,8 @@
 
 namespace EHAERER\Salesforce\Exception;
 
-use GuzzleHttp\Exception\ClientException;
-
 class SalesforceAuthenticationException extends SalesforceException
 {
 
-    /**
-     * @var string
-     */
-    private static string $errorMessage = "Salesforce authentication request error";
-
-    /**
-     * @param ClientException $e
-     * @return SalesforceAuthenticationException|SalesforceException
-     */
-    public static function fromClientException(ClientException $e): SalesforceAuthenticationException|SalesforceException
-    {
-        $responseString = (string)$e->getResponse()->getBody();
-        $responseData = json_decode($responseString, true);
-        $ret = new self(self::$errorMessage . ': ' . $e->getMessage(), $e->getResponse()->getStatusCode());
-        $ret->setErrors(is_array($responseData) ? $responseData : []);
-        return $ret;
-    }
+    protected const string ERROR_MESSAGE = 'Salesforce authentication request error';
 }

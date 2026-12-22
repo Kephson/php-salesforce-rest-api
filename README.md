@@ -404,7 +404,7 @@ By default, a request is cancelled after 120 seconds and a connection attempt af
     $salesforceFunctions->setTimeouts(timeout: 600, connectTimeout: 5);
 ```
 
-An omitted value or `null` keeps the default. A timeout throws a Guzzle exception. Salesforce may still have processed the request, so check this before repeating a write request.
+An omitted value or `null` keeps the default. A timeout throws a `SalesforceException` with code 0, or a `SalesforceAuthenticationException` during the login. Salesforce may still have processed the request, so check this before repeating a write request.
 
 ### Custom HTTP client
 
@@ -427,9 +427,8 @@ If you log requests, make sure not to log the `Authorization` header and the bod
 
 | Exception | Thrown when |
 | --- | --- |
-| `SalesforceAuthenticationException` | The login fails with a client error (4xx), the token response is incomplete or `authenticate()` was not called |
-| `SalesforceException` | A request fails with a client error (4xx) or returns an unexpected status code, or the access token or instance URL is missing |
-| `GuzzleHttp\Exception\GuzzleException` | Server errors (5xx), connection problems and timeouts |
+| `SalesforceAuthenticationException` | The login fails, including server errors and connection problems, the token response is incomplete or `authenticate()` was not called |
+| `SalesforceException` | A request fails with an error response (4xx or 5xx), a connection problem or a timeout, it returns an unexpected status code, or the access token or instance URL is missing |
 
 `SalesforceAuthenticationException` extends `SalesforceException`, so catching the latter covers both.
 
@@ -441,14 +440,21 @@ If you log requests, make sure not to log the `Authorization` header and the bod
         $statusCode = $e->getCode();
         /* decoded error response, e.g. [['errorCode' => 'MALFORMED_QUERY', 'message' => '...']] */
         $errors = $e->getErrors();
-    } catch (\GuzzleHttp\Exception\GuzzleException $e) {
-        $message = $e->getMessage();
+        /* first error code, e.g. 'MALFORMED_QUERY' or 'invalid_grant' for a failed login, null if there is none */
+        $errorCode = $e->getErrorCode();
+        /* original Guzzle exception, e.g. a ConnectException, null if the error has another cause */
+        $guzzleException = $e->getPrevious();
     }
 ```
+
+The Guzzle exception contains the request, including the access token or the login credentials. Do not log or dump it completely.
 
 #### Changelog: ####
 
 ##### Unreleased #####
+- [breaking] server errors (5xx), connection problems and timeouts throw a `SalesforceException` or `SalesforceAuthenticationException` instead of a Guzzle exception, which is available through `getPrevious()`
+- added `getErrorCode()` to `SalesforceException`
+- deprecated `SalesforceException::fromClientException()`, use `fromGuzzleException()` instead
 - [breaking] requests are cancelled after 120 seconds and connection attempts after 10 seconds, custom HTTP clients keep their own settings
 - added `setTimeouts()` to change the timeouts
 - added `enableReauthentication()` to log in again automatically if the session has expired

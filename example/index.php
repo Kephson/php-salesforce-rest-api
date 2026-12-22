@@ -11,10 +11,8 @@
 */
 
 use EHAERER\Salesforce\Authentication\ClientCredentialsAuthentication;
-use EHAERER\Salesforce\Exception\SalesforceAuthenticationException;
 use EHAERER\Salesforce\Exception\SalesforceException;
 use EHAERER\Salesforce\SalesforceFunctions;
-use GuzzleHttp\Exception\GuzzleException;
 
 if (!file_exists('../vendor/autoload.php')) {
     print 'Before you can start: please do a "composer install" or "composer update" to load the dependencies.';
@@ -38,10 +36,7 @@ if (!file_exists('../vendor/autoload.php')) {
 
     try {
         $salesforce->authenticate();
-    } catch (SalesforceAuthenticationException|SalesforceException $e) {
-        print $errorMessage . htmlspecialchars($e->getMessage());
-        return;
-    } catch (GuzzleException $e) {
+    } catch (SalesforceException $e) {
         print $errorMessage . htmlspecialchars($e->getMessage());
         return;
     }
@@ -58,8 +53,6 @@ if (!file_exists('../vendor/autoload.php')) {
     try {
         $queryData = $salesforceFunctions->query($query);
     } catch (SalesforceException $e) {
-        print $errorMessage . htmlspecialchars($e->getMessage());
-    } catch (GuzzleException $e) {
         print $errorMessage . htmlspecialchars($e->getMessage());
     }
     print '############ query function with 2 accounts ############' . "\r\n";
@@ -84,8 +77,6 @@ if (!file_exists('../vendor/autoload.php')) {
         );
     } catch (SalesforceException $e) {
         print $errorMessage . htmlspecialchars($e->getMessage());
-    } catch (GuzzleException $e) {
-        print $errorMessage . htmlspecialchars($e->getMessage());
     }
     print '############ create function with lead ############' . "\r\n";
     print '<pre>';
@@ -98,8 +89,6 @@ if (!file_exists('../vendor/autoload.php')) {
         try {
             $retrieveData = $salesforceFunctions->retrieve('Lead', 'Id', $createData['id']);
         } catch (SalesforceException $e) {
-            print $errorMessage . htmlspecialchars($e->getMessage());
-        } catch (GuzzleException $e) {
             print $errorMessage . htmlspecialchars($e->getMessage());
         }
         print '############ retrieve function with lead id ############' . "\r\n";

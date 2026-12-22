@@ -5,9 +5,7 @@
 namespace EHAERER\Salesforce\Authentication;
 
 use EHAERER\Salesforce\Exception\SalesforceAuthenticationException;
-use EHAERER\Salesforce\Exception\SalesforceException;
 use EHAERER\Salesforce\HttpClientTrait;
-use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
 
 /**
@@ -44,9 +42,7 @@ abstract class AbstractAuthentication implements AuthenticationInterface
     /**
      * Request an access token. Can be called again to get a new token.
      *
-     * @throws SalesforceAuthenticationException
-     * @throws SalesforceException
-     * @throws GuzzleException
+     * @throws SalesforceAuthenticationException If the login fails or the response is incomplete
      */
     public function authenticate(): void
     {
@@ -56,8 +52,8 @@ abstract class AbstractAuthentication implements AuthenticationInterface
                 "{$this->endPoint}services/oauth2/token",
                 ['form_params' => $this->getTokenRequestParameters()]
             );
-        } catch (ClientException $e) {
-            throw SalesforceAuthenticationException::fromClientException($e);
+        } catch (GuzzleException $e) {
+            throw SalesforceAuthenticationException::fromGuzzleException($e);
         }
 
         $response = json_decode($request->getBody(), true);

@@ -147,8 +147,7 @@ class SalesforceFunctions
      * @param array<string, string> $additionalHeaders
      * @return array<string, mixed>|bool|null Returns the decoded value as an associative array,
      *                                        or null if the JSON cannot be decoded.
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, malformed query, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, malformed query, rate limit, etc.)
      */
     public function query(string $query, array $additionalHeaders = []): mixed
     {
@@ -167,8 +166,7 @@ class SalesforceFunctions
      * @param array<string, string> $additionalHeaders
      * @return array<string, mixed>|bool|null Returns the decoded value as an associative array,
      *                                        or null if the JSON cannot be decoded.
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, expired query locator, rate limit, etc.) or an invalid URL
+     * @throws SalesforceException If the request fails (auth, expired query locator, rate limit, etc.) or the URL is invalid
      */
     public function queryMore(string $nextRecordsUrl, array $additionalHeaders = []): mixed
     {
@@ -190,8 +188,7 @@ class SalesforceFunctions
      * @param string $query A SOQL query
      * @param array<string, string> $additionalHeaders Sent with the request of every page
      * @return Generator<int, array<string, mixed>>
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, malformed query, rate limit, etc.) or an invalid response
+     * @throws SalesforceException If the request fails (auth, malformed query, rate limit, etc.) or the response is invalid
      */
     public function queryRecords(string $query, array $additionalHeaders = []): Generator
     {
@@ -225,8 +222,7 @@ class SalesforceFunctions
      * @param array<string, mixed> $additionalHeaders
      * @return array<string, mixed>|bool|null Returns the decoded value as an associative array,
      *                                        or null if the JSON cannot be decoded.
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function retrieve(string $object, string $field, string $id, array $additionalHeaders = []): mixed
     {
@@ -246,8 +242,7 @@ class SalesforceFunctions
      * @param array<string, mixed> $additionalHeaders
      * @param bool $fullResponse If true, return the full response object. If false, the ID.
      * @return string|mixed The object ID by default. If `$fullResponse` is true, a decoded associative array (or null on failure.)
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function create(string $object, mixed $data, array $additionalHeaders = [], bool $fullResponse = false): mixed
     {
@@ -270,8 +265,7 @@ class SalesforceFunctions
      * @param mixed $data
      * @param array<string, mixed> $additionalHeaders
      * @return int The request's status code (200, 201, or 204)
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException})
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function update(string $object, string $id, mixed $data, array $additionalHeaders = []): mixed
     {
@@ -292,8 +286,7 @@ class SalesforceFunctions
      * @param mixed $data
      * @param array<string, mixed> $additionalHeaders
      * @return int The status code of the request
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException})
-     * @throws SalesforceException On client error (auth, rate limit, etc.) or multiple objects matching the ID.
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.) or multiple objects match the ID
      */
     public function upsert(string $object, string $field, string $id, mixed $data, array $additionalHeaders = []): int
     {
@@ -311,8 +304,7 @@ class SalesforceFunctions
      * @param string $id
      * @param array<string, mixed> $additionalHeaders
      * @return bool
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function delete(string $object, string $id, array $additionalHeaders = []): bool
     {
@@ -331,8 +323,7 @@ class SalesforceFunctions
      * @param string $object
      * @param array<string, mixed> $additionalHeaders
      * @return mixed
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function describe(string $object, array $additionalHeaders = []): mixed
     {
@@ -352,8 +343,7 @@ class SalesforceFunctions
      * @param string[] $fields Field names, all accessible fields if empty
      * @param array<string, string> $additionalHeaders
      * @return array<string, mixed>|mixed The decoded record
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function getRecord(string $object, string $id, array $fields = [], array $additionalHeaders = []): mixed
     {
@@ -371,8 +361,7 @@ class SalesforceFunctions
      * @param string $search A SOSL search, e.g. FIND {Acme} IN NAME FIELDS RETURNING Account(Id,Name)
      * @param array<string, string> $additionalHeaders
      * @return array<string, mixed>|mixed The decoded response, the records are in `searchRecords`
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function search(string $search, array $additionalHeaders = []): mixed
     {
@@ -384,8 +373,7 @@ class SalesforceFunctions
      *
      * @param array<string, string> $additionalHeaders
      * @return array<string, array<string, mixed>>|mixed
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function limits(array $additionalHeaders = []): mixed
     {
@@ -402,8 +390,7 @@ class SalesforceFunctions
      * @param bool $allOrNone Roll back all records if one fails
      * @param array<string, string> $additionalHeaders
      * @return array<int, array<string, mixed>>|mixed One result per record with `id`, `success` and `errors`
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function createMany(string $object, array $records, bool $allOrNone = false, array $additionalHeaders = []): mixed
     {
@@ -423,8 +410,7 @@ class SalesforceFunctions
      * @param string[] $fields
      * @param array<string, string> $additionalHeaders
      * @return array<int, array<string, mixed>|null>|mixed The records in the order of the IDs, null for records that cannot be read
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function retrieveMany(string $object, array $ids, array $fields, array $additionalHeaders = []): mixed
     {
@@ -447,8 +433,7 @@ class SalesforceFunctions
      * @param bool $allOrNone Roll back all records if one fails
      * @param array<string, string> $additionalHeaders
      * @return array<int, array<string, mixed>>|mixed One result per record with `id`, `success` and `errors`
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function updateMany(string $object, array $records, bool $allOrNone = false, array $additionalHeaders = []): mixed
     {
@@ -471,8 +456,7 @@ class SalesforceFunctions
      * @param bool $allOrNone Roll back all records if one fails
      * @param array<string, string> $additionalHeaders
      * @return array<int, array<string, mixed>>|mixed One result per record with `id`, `success` and `errors`
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function upsertMany(string $object, string $field, array $records, bool $allOrNone = false, array $additionalHeaders = []): mixed
     {
@@ -493,8 +477,7 @@ class SalesforceFunctions
      * @param bool $allOrNone Roll back all deletions if one fails
      * @param array<string, string> $additionalHeaders
      * @return array<int, array<string, mixed>>|mixed One result per record with `id`, `success` and `errors`
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function deleteMany(array $ids, bool $allOrNone = false, array $additionalHeaders = []): mixed
     {
@@ -526,8 +509,7 @@ class SalesforceFunctions
      * @param bool $allOrNone Roll back all requests if one fails
      * @param array<string, string> $additionalHeaders
      * @return array<string, mixed>|mixed The decoded response, the results are in `compositeResponse`
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function composite(array $requests, bool $allOrNone = false, array $additionalHeaders = []): mixed
     {
@@ -551,8 +533,7 @@ class SalesforceFunctions
      * @param bool $haltOnError Do not run the remaining requests after a failed one
      * @param array<string, string> $additionalHeaders
      * @return array<string, mixed>|mixed The decoded response, the results are in `results`
-     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function batch(array $requests, bool $haltOnError = false, array $additionalHeaders = []): mixed
     {
@@ -572,8 +553,7 @@ class SalesforceFunctions
      * @param array<string, mixed> $additionalHeaders
      * @param string $method
      * @return ResponseInterface
-     * @throws GuzzleException in case of an error response (<a href="psi_element://\GuzzleHttp\Exception\BadResponseException">\GuzzleHttp\Exception\BadResponseException</a> or <a href="psi_element://\GuzzleHttp\Exception\RequestException">\GuzzleHttp\Exception\RequestException</a>
-     * @throws SalesforceException On client error (auth, rate limit, etc.)
+     * @throws SalesforceException If the request fails (auth, rate limit, etc.)
      */
     public function customEndpoint(string $customEndpoint, mixed $data, int $successStatusCode = 200, array $additionalHeaders = [], string $method = 'POST'): ResponseInterface
     {
@@ -640,7 +620,6 @@ class SalesforceFunctions
      * @param array<string, mixed> $options
      * @param int[] $successStatusCodes
      * @return mixed
-     * @throws GuzzleException
      * @throws SalesforceException
      */
     private function requestJson(string $method, string $url, array $additionalHeaders, array $options = [], array $successStatusCodes = [200]): mixed
@@ -659,8 +638,7 @@ class SalesforceFunctions
      * @param array<string, mixed> $options Additional Guzzle request options, `headers` are used as default headers
      * @param int[] $successStatusCodes
      * @return ResponseInterface
-     * @throws GuzzleException
-     * @throws SalesforceException On client error or an unexpected status code
+     * @throws SalesforceException If the request fails or returns an unexpected status code
      */
     private function request(string $method, string $url, array $additionalHeaders, array $options, array $successStatusCodes): ResponseInterface
     {
@@ -671,8 +649,8 @@ class SalesforceFunctions
 
         try {
             $response = $this->sendApiRequest($method, $url, $options);
-        } catch (ClientException $e) {
-            throw SalesforceException::fromClientException($e);
+        } catch (GuzzleException $e) {
+            throw SalesforceException::fromGuzzleException($e);
         }
 
         $status = $response->getStatusCode();

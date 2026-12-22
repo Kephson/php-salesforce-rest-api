@@ -33,8 +33,8 @@ Guidance for AI coding agents working in this repository.
 | `src/Authentication/JwtBearerAuthentication.php` | OAuth 2.0 JWT bearer flow, RS256 (needs `ext-openssl`) |
 | `src/Authentication/RefreshTokenAuthentication.php` | OAuth 2.0 refresh token flow |
 | `src/Authentication/PasswordAuthentication.php` | OAuth 2.0 username-password flow. Deprecated: Salesforce retires it on 2027-02-20. Do not extend it or use it in examples |
-| `src/Exception/SalesforceException.php` | Base exception; `getErrors()` returns the decoded Salesforce error body |
-| `src/Exception/SalesforceAuthenticationException.php` | Thrown on 4xx responses during authentication |
+| `src/Exception/SalesforceException.php` | Base exception; `getErrors()` returns the decoded Salesforce error body, `getErrorCode()` the first error code |
+| `src/Exception/SalesforceAuthenticationException.php` | Thrown if the authentication fails |
 | `example/index.php` | Runnable demo (client credentials flow) and ddev docroot |
 | `example/config.sample.php` | Template for `example/config.php` |
 | `.ddev/config.yaml` | Local environment (PHP 8.3, nginx-fpm) |
@@ -75,9 +75,9 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 
 ### Error handling
 
-- 4xx responses are converted to `SalesforceException`. `getErrors()` is empty if the body is not JSON.
+- All Guzzle exceptions (4xx, 5xx, connection errors, timeouts) are converted with `fromGuzzleException()`: to `SalesforceAuthenticationException` during the login, otherwise to `SalesforceException`. The code is the HTTP status, or 0 without a response. `getErrors()` is empty if the body is not JSON.
+- `getPrevious()` returns the Guzzle exception. It contains the request with credentials, so never log or print it completely.
 - A missing instance URL or access token throws `SalesforceException`.
-- 5xx, connection errors and timeouts always surface as Guzzle exceptions (`GuzzleException`).
 - An unexpected success status raises `SalesforceException` without `getErrors()` data.
 
 ### Known pitfalls

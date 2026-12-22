@@ -4,14 +4,16 @@ namespace EHAERER\Salesforce\Exception;
 
 use Exception;
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\RequestException;
 
 class SalesforceException extends Exception
 {
 
     /**
-     * @var string
+     * Prefix of the messages created by fromGuzzleException()
      */
-    private static string $errorMessage = "Salesforce request error";
+    protected const string ERROR_MESSAGE = 'Salesforce request error';
 
     /**
      * @var array
@@ -19,16 +21,42 @@ class SalesforceException extends Exception
     private array $errors = [];
 
     /**
+     * Wrap any Guzzle exception, which stays available through getPrevious(). The code is the HTTP status
+     * code, or 0 if there was no response, e.g. because of a timeout.
+     *
+     * @param GuzzleException $e
+     * @return static
+     */
+    public static function fromGuzzleException(GuzzleException $e): static
+    {
+        $response = $e instanceof RequestException ? $e->getResponse() : null;
+        $responseData = $response !== null ? json_decode((string)$response->getBody(), true) : null;
+
+        $ret = new static(static::ERROR_MESSAGE . ': ' . $e->getMessage(), $response?->getStatusCode() ?? 0, $e);
+        $ret->setErrors(is_array($responseData) ? $responseData : []);
+        return $ret;
+    }
+
+    /**
      * @param ClientException $e
      * @return SalesforceException
+     * @deprecated Use fromGuzzleException() instead
      */
     public static function fromClientException(ClientException $e): SalesforceException
     {
-        $responseString = (string)$e->getResponse()->getBody();
-        $responseData = json_decode($responseString, true);
-        $ret = new self(self::$errorMessage . ': ' . $e->getMessage(), $e->getResponse()->getStatusCode());
-        $ret->setErrors(is_array($responseData) ? $responseData : []);
-        return $ret;
+        return static::fromGuzzleException($e);
+    }
+
+    /**
+     * First Salesforce error code, e.g. MALFORMED_QUERY, or the OAuth error of a failed login, e.g. invalid_grant.
+     *
+     * @return string|null Null if the response does not contain an error code
+     */
+    public function getErrorCode(): ?string
+    {
+        $errorCode = $this->errors[0]['errorCode'] ?? $this->errors['error'] ?? null;
+
+        return is_string($errorCode) ? $errorCode : null;
     }
 
     /**
