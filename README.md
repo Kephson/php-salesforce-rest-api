@@ -20,28 +20,62 @@ composer require ehaerer/php-salesforce-rest-api
 
 # Getting Started
 
-Setting up a Connected App
+Setting up an External Client App
 
-1. Log into your Salesforce org
-2. Click on Setup in the upper right-hand menu
-3. Under Build click ```Create > Apps ```
-4. Scroll to the bottom and click ```New``` under Connected Apps.
-5. Enter the following details for the remote application:
-    - Connected App Name
-    - API Name
-    - Contact Email
-    - Enable OAuth Settings under the API dropdown
-    - Callback URL
-    - Select access scope (If you need a refresh token, specify it here)
-6. Click Save
+Since Spring '26, Salesforce no longer allows creating new Connected Apps by default. Use an External Client App instead. Existing Connected Apps can still be used with this package.
 
-After saving, you will now be given a _consumer key_ and _consumer secret_. Update your config file with values for ```consumerKey``` and ```consumerSecret```
+### 1. Create the app
+
+1. Log into your Salesforce org and open `Setup` through the gear icon
+2. Search for `External Client App Manager` and open it
+3. Click `New External Client App`
+4. Enter the app name, API name and contact email
+5. Under `API (Enable OAuth Settings)` check `Enable OAuth`
+6. Enter a callback URL. The client credentials and JWT bearer flows do not use it, so any valid URL such as `https://localhost` works
+7. Add the OAuth scope `Manage user data via APIs (api)`
+8. Enable the flow you want to use, see below
+9. Click `Create`. It may take a few minutes until the app is available
+
+### 2. Configure the flow
+
+See [Authentication](#authentication) for the matching PHP classes.
+
+**Client credentials** (recommended for server-to-server integrations)
+
+1. Check `Enable Client Credentials Flow` in the OAuth settings of the app
+2. After creating the app, open its `Policies` tab and click `Edit`
+3. Under `OAuth Policies` check `Enable Client Credentials Flow` and enter the user for the API calls in `Run As (Username)`. Use a dedicated user with minimal permissions
+4. Search for `My Domain` in `Setup` and copy the `Current My Domain URL`, it is needed as endpoint
+
+**JWT bearer** (server-to-server with a certificate)
+
+1. Create a private key and a self-signed certificate:
+   ```bash
+   openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 -keyout private.pem -out server.crt
+   ```
+   Keep `private.pem` secret, outside of the web root and out of version control. Renew the certificate before it expires
+2. Check `Enable JWT Bearer Flow` in the OAuth settings of the app and upload `server.crt`
+3. After creating the app, open its `Policies` tab, click `Edit` and set `Permitted Users` to `Admin approved users are pre-authorized`
+4. Select the profiles or permission sets of the users that may use the app. Otherwise the login fails with `invalid_grant`
+
+**Refresh token**
+
+1. Also add the OAuth scope `Perform requests at any time (refresh_token, offline_access)`
+2. Get the first refresh token through a user authorization, e.g. with the web server flow and your callback URL. This package does not include that step
+
+**Username-password**
+
+External Client Apps do not support this flow. It only works with an existing Connected App.
+
+### 3. Get the credentials
+
+Open the `Settings` tab of the app and click `Consumer Key and Secret` in the `OAuth Settings` section. Use the _consumer key_ as client ID and the _consumer secret_ as client secret. The JWT bearer flow only needs the consumer key.
 
 # Setup
 
 ### Example
 
-See a full example which could be tested with [ddev local](https://github.com/drud/ddev/) in [/example folder](example/) folder.
+See a full example which could be tested with [ddev local](https://github.com/drud/ddev/) in [/example folder](example/) folder. It uses the username-password flow and therefore needs an existing Connected App.
 
 ### Authentication
 
@@ -52,7 +86,7 @@ All authentication classes share the methods `setEndpoint()`, `authenticate()`, 
 | `ClientCredentialsAuthentication` | Client credentials | Server-to-server, runs as the user assigned to the app |
 | `JwtBearerAuthentication` | JWT bearer | Server-to-server with a certificate, for a given user |
 | `RefreshTokenAuthentication` | Refresh token | Renew access after a user has authorized the app |
-| `PasswordAuthentication` | Username-password | Legacy, blocked by default in orgs created in Summer '23 or later |
+| `PasswordAuthentication` | Username-password | Legacy, only with existing Connected Apps, blocked by default in orgs created in Summer '23 or later |
 
 #### Client credentials
 
@@ -201,6 +235,7 @@ If you use a My Domain URL as endpoint, also pass the named argument `audience: 
 
 ##### Unreleased #####
 - added `ClientCredentialsAuthentication`, `JwtBearerAuthentication` and `RefreshTokenAuthentication`
+- updated setup guide for External Client Apps
 - raised PHP version to minimum version >= 8.3
 - [breaking] `query()` throws a `SalesforceException` on client errors (4xx) like all other methods, instead of a Guzzle `ClientException`
 - [breaking] `customEndpoint()` sends strings unchanged instead of JSON-encoding them again, and also accepts arrays and other JSON-encodable data
