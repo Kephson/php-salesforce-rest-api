@@ -52,6 +52,8 @@ All paths except `customEndpoint` are relative to `{instanceUrl}/services/data/{
 | Method | Request | Returns |
 | --- | --- | --- |
 | `query($query)` | `GET /query?q=` | Decoded array, first result page only |
+| `queryMore($nextRecordsUrl)` | `GET {instanceUrl}{nextRecordsUrl}` | Decoded array, next result page |
+| `queryRecords($query)` | `query()`, then `queryMore()` per page | Lazy `Generator` over all records; exceptions are thrown while iterating |
 | `retrieve($object, $field, $id)` | `GET /sobjects/{object}/{field}/{id}` | Decoded record, looked up by the given ID field |
 | `create($object, $data, $headers, $fullResponse)` | `POST /sobjects/{object}/` | New ID, or the decoded response if `$fullResponse` is true |
 | `update($object, $id, $data)` | `PATCH /sobjects/{object}/{id}` | HTTP status code |

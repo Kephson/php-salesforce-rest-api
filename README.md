@@ -182,6 +182,28 @@ After `authenticate()`, the next steps are the same for all authentication class
     $data = $salesforceFunctions->query($query, $additionalHeaders);
 ```
 
+Salesforce splits large results into pages, and `query()` only returns the first one. Use `queryRecords()` to iterate over all records. It requests the next page when needed and keeps only one page in memory:
+
+```php
+    foreach ($salesforceFunctions->queryRecords('SELECT Id,Name FROM Account') as $record) {
+        print $record['Name'];
+    }
+```
+
+The requests are sent while iterating, so put the `try`/`catch` around the loop. Each page counts as an API call.
+
+To control the paging yourself, use `queryMore()`:
+
+```php
+    $page = $salesforceFunctions->query('SELECT Id,Name FROM Account');
+    $records = $page['records'];
+
+    while (!empty($page['nextRecordsUrl'])) {
+        $page = $salesforceFunctions->queryMore($page['nextRecordsUrl']);
+        $records = array_merge($records, $page['records']);
+    }
+```
+
 #### Create
 
 ```php
@@ -280,6 +302,7 @@ After `authenticate()`, the next steps are the same for all authentication class
 #### Changelog: ####
 
 ##### Unreleased #####
+- added `queryRecords()` and `queryMore()` to get query results with more than one page
 - added `ClientCredentialsAuthentication`, `JwtBearerAuthentication` and `RefreshTokenAuthentication`
 - deprecated `PasswordAuthentication`, Salesforce retires the username-password flow on 20.02.2027
 - updated setup guide for External Client Apps

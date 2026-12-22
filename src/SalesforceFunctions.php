@@ -6,6 +6,7 @@
 namespace EHAERER\Salesforce;
 
 use EHAERER\Salesforce\Exception\SalesforceException;
+use Generator;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -113,7 +114,10 @@ class SalesforceFunctions
     }
 
     /**
-     * Run a SOQL query, returning it's output.
+     * Run a SOQL query, returning its output.
+     *
+     * Large results are split into pages and only the first one is returned. Pass its `nextRecordsUrl`
+     * to {@see queryMore()} or use {@see queryRecords()} to get all records.
      *
      * @see https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/dome_query.htm
      *
@@ -126,8 +130,79 @@ class SalesforceFunctions
      */
     public function query(string $query, array $additionalHeaders = []): mixed
     {
-        $url = "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/query";
+        return $this->requestQueryPage(
+            "{$this->getInstanceUrl()}/services/data/{$this->apiVersion}/query",
+            $additionalHeaders,
+            ['query' => ['q' => $query]]
+        );
+    }
 
+    /**
+     * Get the next page of a query result.
+     *
+     * @param string $nextRecordsUrl Value of `nextRecordsUrl` from the previous page
+     * @param array<string, string> $additionalHeaders
+     * @return array<string, mixed>|bool|null Returns the decoded value as an associative array,
+     *                                        or null if the JSON cannot be decoded.
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, expired query locator, rate limit, etc.) or an invalid URL
+     */
+    public function queryMore(string $nextRecordsUrl, array $additionalHeaders = []): mixed
+    {
+        /* the value is appended to the instance URL, so it must not be able to change the host */
+        if (!str_starts_with($nextRecordsUrl, '/services/data/')) {
+            throw new SalesforceException("Invalid nextRecordsUrl \"{$nextRecordsUrl}\"");
+        }
+
+        return $this->requestQueryPage($this->getInstanceUrl() . $nextRecordsUrl, $additionalHeaders);
+    }
+
+    /**
+     * Run a SOQL query and iterate over the records of all pages.
+     *
+     * Pages are requested while iterating, so only one page is kept in memory. The first request is sent
+     * when the iteration starts, exceptions are therefore thrown inside the loop and not by this call.
+     * Deleted records are not included, unlike in the `queryAll` resource of Salesforce.
+     *
+     * @param string $query A SOQL query
+     * @param array<string, string> $additionalHeaders Sent with the request of every page
+     * @return Generator<int, array<string, mixed>>
+     * @throws GuzzleException in case of an error response ({@see \GuzzleHttp\Exception\BadResponseException} or {@see \GuzzleHttp\Exception\RequestException}
+     * @throws SalesforceException On client error (auth, malformed query, rate limit, etc.) or an invalid response
+     */
+    public function queryRecords(string $query, array $additionalHeaders = []): Generator
+    {
+        $page = $this->query($query, $additionalHeaders);
+
+        while (true) {
+            /* do not end silently with incomplete data */
+            if (!is_array($page) || !isset($page['records'])) {
+                throw new SalesforceException('Salesforce query response does not contain records');
+            }
+
+            /* no "yield from", it would restart the keys on every page */
+            foreach ($page['records'] as $record) {
+                yield $record;
+            }
+
+            if (empty($page['nextRecordsUrl'])) {
+                return;
+            }
+
+            $page = $this->queryMore($page['nextRecordsUrl'], $additionalHeaders);
+        }
+    }
+
+    /**
+     * @param string $url
+     * @param array<string, string> $additionalHeaders
+     * @param array<string, mixed> $options Additional Guzzle request options
+     * @return mixed
+     * @throws GuzzleException
+     * @throws SalesforceException
+     */
+    private function requestQueryPage(string $url, array $additionalHeaders, array $options = []): mixed
+    {
         $headers = $this->getHeaders(
             ['Authorization' => "OAuth {$this->getAccessToken()}"],
             $additionalHeaders
@@ -136,16 +211,7 @@ class SalesforceFunctions
         $client = new Client();
 
         try {
-            $request = $client->request(
-                'GET',
-                $url,
-                [
-                    'headers' => $headers,
-                    'query' => [
-                        'q' => $query
-                    ]
-                ]
-            );
+            $request = $client->request('GET', $url, ['headers' => $headers] + $options);
         } catch (ClientException $e) {
             throw SalesforceException::fromClientException($e);
         }
