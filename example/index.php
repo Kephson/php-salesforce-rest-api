@@ -41,11 +41,7 @@ if (!file_exists('../vendor/autoload.php')) {
         return;
     }
 
-    /* if you need access token or instance url */
-    $accessToken = $salesforce->getAccessToken();
-    $instanceUrl = $salesforce->getInstanceUrl();
-
-    $salesforceFunctions = new SalesforceFunctions($instanceUrl, $accessToken);
+    $salesforceFunctions = SalesforceFunctions::fromAuthentication($salesforce);
 
     /* query function */
     $queryData = [];

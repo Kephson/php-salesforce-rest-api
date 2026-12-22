@@ -6,6 +6,7 @@
 namespace EHAERER\Salesforce;
 
 use EHAERER\Salesforce\Authentication\AbstractAuthentication;
+use EHAERER\Salesforce\Authentication\AuthenticationInterface;
 use EHAERER\Salesforce\Exception\SalesforceException;
 use Generator;
 use GuzzleHttp\Exception\ClientException;
@@ -62,6 +63,21 @@ class SalesforceFunctions
         if ($accessToken) {
             $this->setAccessToken($accessToken);
         }
+    }
+
+    /**
+     * Create an instance with the access token and instance URL of an authentication object.
+     *
+     * The values are copied once. Call {@see enableReauthentication()} to handle expired sessions, and
+     * {@see setHttpClient()} or {@see setTimeouts()} to use the same HTTP settings as the authentication.
+     *
+     * @param AuthenticationInterface $authentication Has to be authenticated already
+     * @param string $apiVersion API version in the form v68.0, see DEFAULT_API_VERSION for the default
+     * @return static
+     */
+    public static function fromAuthentication(AuthenticationInterface $authentication, string $apiVersion = self::DEFAULT_API_VERSION): static
+    {
+        return new static($authentication->getInstanceUrl(), $authentication->getAccessToken(), $apiVersion);
     }
 
     /**

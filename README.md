@@ -160,15 +160,20 @@ The flow only works with an existing Connected App and is blocked by default in 
 After `authenticate()`, the next steps are the same for all authentication classes:
 
 ```php
-    /* if you need access token or instance url */
+    $salesforceFunctions = \EHAERER\Salesforce\SalesforceFunctions::fromAuthentication($salesforce);
+
+    /* optional: use another API version than the default v68.0 (Winter '27) */
+    $salesforceFunctions = \EHAERER\Salesforce\SalesforceFunctions::fromAuthentication($salesforce, 'v67.0');
+```
+
+`fromAuthentication()` accepts any class that implements `AuthenticationInterface`, so you can also pass your own. If you only have the access token and instance URL, e.g. from a cache, use the constructor:
+
+```php
+    /* store these values after authenticate() */
     $accessToken = $salesforce->getAccessToken();
     $instanceUrl = $salesforce->getInstanceUrl();
 
-    /* create salesforceFunctions object with instance and accesstoken */
     $salesforceFunctions = new \EHAERER\Salesforce\SalesforceFunctions($instanceUrl, $accessToken);
-
-    /* optional: use another API version than the default v68.0 (Winter '27) */
-    $salesforceFunctions = new \EHAERER\Salesforce\SalesforceFunctions($instanceUrl, $accessToken, 'v67.0');
 ```
 
 #### Query
@@ -453,6 +458,7 @@ The Guzzle exception contains the request, including the access token or the log
 
 ##### Unreleased #####
 - [breaking] server errors (5xx), connection problems and timeouts throw a `SalesforceException` or `SalesforceAuthenticationException` instead of a Guzzle exception, which is available through `getPrevious()`
+- added `SalesforceFunctions::fromAuthentication()` to create an instance from any `AuthenticationInterface` object
 - added `getErrorCode()` to `SalesforceException`
 - deprecated `SalesforceException::fromClientException()`, use `fromGuzzleException()` instead
 - [breaking] requests are cancelled after 120 seconds and connection attempts after 10 seconds, custom HTTP clients keep their own settings

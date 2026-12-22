@@ -44,7 +44,7 @@ Guidance for AI coding agents working in this repository.
 1. An authentication class extends `AbstractAuthentication` and supplies the form parameters through `getTokenRequestParameters()`. Add new flows the same way; override `handleTokenResponse()` to read extra response fields. `PasswordAuthentication` takes the raw form parameters as an array, the others take named constructor arguments.
 2. `setEndpoint()` selects the login host. The default is `https://login.salesforce.com/`; sandboxes use `https://test.salesforce.com/`. A trailing slash is optional.
 3. `authenticate()` posts to `services/oauth2/token` and stores the access token and instance URL. Calling the getters before it succeeds throws `SalesforceAuthenticationException`, as does an incomplete token response.
-4. The caller passes both values to `new SalesforceFunctions($instanceUrl, $accessToken, $apiVersion)`. They are otherwise independent, unless `enableReauthentication($authentication)` is called: a 401 with `INVALID_SESSION_ID` then triggers one new login and one retry.
+4. `SalesforceFunctions::fromAuthentication($authentication, $apiVersion)` copies both values from any `AuthenticationInterface`. Alternatively, the caller passes them to `new SalesforceFunctions($instanceUrl, $accessToken, $apiVersion)`. The objects are otherwise independent, unless `enableReauthentication($authentication)` is called: a 401 with `INVALID_SESSION_ID` then triggers one new login and one retry.
 
 ### `SalesforceFunctions` methods
 

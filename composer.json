@@ -32,7 +32,8 @@
   "require": {
     "php": ">=8.3",
     "ext-json": "*",
-    "guzzlehttp/guzzle": "^7.19"
+    "guzzlehttp/guzzle": "^7.19",
+	  "ext-ctype": "*"
   },
   "require-dev": {
     "ergebnis/composer-normalize": "^2.52"
