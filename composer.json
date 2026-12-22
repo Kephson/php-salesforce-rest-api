@@ -32,11 +32,10 @@
   "require": {
     "php": ">=8.2",
     "ext-json": "*",
-    "guzzlehttp/guzzle": "^7.4"
+    "guzzlehttp/guzzle": "^7.19"
   },
   "require-dev": {
-    "ergebnis/composer-normalize": "^2.47",
-    "roave/security-advisories": "dev-latest"
+    "ergebnis/composer-normalize": "^2.52"
   },
   "autoload": {
     "psr-4": {
