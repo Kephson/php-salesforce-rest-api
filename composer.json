@@ -37,6 +37,9 @@
   "require-dev": {
     "ergebnis/composer-normalize": "^2.52"
   },
+  "suggest": {
+    "ext-openssl": "Required for the OAuth 2.0 JWT bearer flow"
+  },
   "autoload": {
     "psr-4": {
       "EHAERER\\Salesforce\\": "src/"

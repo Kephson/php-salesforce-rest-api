@@ -45,6 +45,62 @@ See a full example which could be tested with [ddev local](https://github.com/dr
 
 ### Authentication
 
+All authentication classes share the methods `setEndpoint()`, `authenticate()`, `getAccessToken()` and `getInstanceUrl()`.
+
+| Class | Flow | Use case |
+| --- | --- | --- |
+| `ClientCredentialsAuthentication` | Client credentials | Server-to-server, runs as the user assigned to the app |
+| `JwtBearerAuthentication` | JWT bearer | Server-to-server with a certificate, for a given user |
+| `RefreshTokenAuthentication` | Refresh token | Renew access after a user has authorized the app |
+| `PasswordAuthentication` | Username-password | Legacy, blocked by default in orgs created in Summer '23 or later |
+
+#### Client credentials
+
+```php
+    /* requires the My Domain URL, login.salesforce.com and test.salesforce.com are not supported */
+    $salesforce = new \EHAERER\Salesforce\Authentication\ClientCredentialsAuthentication(
+        'CONSUMERKEY',
+        'CONSUMERSECRET',
+        'https://example.my.salesforce.com/'
+    );
+    $salesforce->authenticate();
+```
+
+#### JWT bearer
+
+Requires the PHP extension `openssl`.
+
+```php
+    /* the private key can also be passed as PEM string, an optional passphrase is the fourth argument */
+    $salesforce = new \EHAERER\Salesforce\Authentication\JwtBearerAuthentication(
+        'CONSUMERKEY',
+        'SALESFORCE_USERNAME',
+        'file:///path/to/private.pem'
+    );
+    /* only for sandboxes */
+    $salesforce->setEndpoint('https://test.salesforce.com/');
+    $salesforce->authenticate();
+```
+
+If you use a My Domain URL as endpoint, also pass the named argument `audience: 'https://login.salesforce.com'` (or `https://test.salesforce.com` for sandboxes).
+
+#### Refresh token
+
+```php
+    /* the consumer secret is optional if the app does not require it */
+    $salesforce = new \EHAERER\Salesforce\Authentication\RefreshTokenAuthentication(
+        'CONSUMERKEY',
+        'REFRESH_TOKEN',
+        'CONSUMERSECRET'
+    );
+    $salesforce->authenticate();
+
+    /* store this value, Salesforce may have issued a new refresh token */
+    $refreshToken = $salesforce->getRefreshToken();
+```
+
+#### Username-password
+
 ```bash
     $options = [
         'grant_type' => 'password',
@@ -144,6 +200,7 @@ See a full example which could be tested with [ddev local](https://github.com/dr
 #### Changelog: ####
 
 ##### Unreleased #####
+- added `ClientCredentialsAuthentication`, `JwtBearerAuthentication` and `RefreshTokenAuthentication`
 - raised PHP version to minimum version >= 8.3
 - [breaking] `query()` throws a `SalesforceException` on client errors (4xx) like all other methods, instead of a Guzzle `ClientException`
 - [breaking] `customEndpoint()` sends strings unchanged instead of JSON-encoding them again, and also accepts arrays and other JSON-encodable data

@@ -15,7 +15,7 @@ Guidance for AI coding agents working in this repository.
 
 `ehaerer/php-salesforce-rest-api` is a small PHP wrapper around the Salesforce REST API, distributed as a Composer library via Packagist (MIT license). It is a fork of `bjsmasth/php-salesforce-rest-api`, with later work from the Cleeng and jerkob forks.
 
-- PHP `>=8.3`, `ext-json`, `guzzlehttp/guzzle ^7.19`
+- PHP `>=8.3`, `ext-json`, `guzzlehttp/guzzle ^7.19`; `ext-openssl` is suggested for the JWT bearer flow
 - Dev dependency: `ergebnis/composer-normalize`
 - Autoloading: PSR-4, `EHAERER\Salesforce\` maps to `src/`
 - Default Salesforce API version: `v61.0`
@@ -27,7 +27,11 @@ Guidance for AI coding agents working in this repository.
 | --- | --- |
 | `src/SalesforceFunctions.php` | Main class: query, CRUD, describe and custom endpoint calls |
 | `src/Authentication/AuthenticationInterface.php` | Contract: `getAccessToken()`, `getInstanceUrl()` |
-| `src/Authentication/PasswordAuthentication.php` | OAuth 2.0 username-password flow |
+| `src/Authentication/AbstractAuthentication.php` | Shared token request, response validation and getters |
+| `src/Authentication/ClientCredentialsAuthentication.php` | OAuth 2.0 client credentials flow (needs a My Domain URL) |
+| `src/Authentication/JwtBearerAuthentication.php` | OAuth 2.0 JWT bearer flow, RS256 (needs `ext-openssl`) |
+| `src/Authentication/RefreshTokenAuthentication.php` | OAuth 2.0 refresh token flow |
+| `src/Authentication/PasswordAuthentication.php` | OAuth 2.0 username-password flow (legacy) |
 | `src/Exception/SalesforceException.php` | Base exception; `getErrors()` returns the decoded Salesforce error body |
 | `src/Exception/SalesforceAuthenticationException.php` | Thrown on 4xx responses during authentication |
 | `example/index.php` | Runnable demo and ddev docroot |
@@ -36,10 +40,10 @@ Guidance for AI coding agents working in this repository.
 
 ## Architecture
 
-1. `PasswordAuthentication` receives the OAuth form parameters (`grant_type`, `client_id`, `client_secret`, `username`, `password` with the security token appended).
+1. An authentication class extends `AbstractAuthentication` and supplies the form parameters through `getTokenRequestParameters()`. Add new flows the same way; override `handleTokenResponse()` to read extra response fields. `PasswordAuthentication` takes the raw form parameters as an array, the others take named constructor arguments.
 2. `setEndpoint()` selects the login host. The default is `https://login.salesforce.com/`; sandboxes use `https://test.salesforce.com/`. A trailing slash is optional.
 3. `authenticate()` posts to `services/oauth2/token` and stores the access token and instance URL. Calling the getters before it succeeds throws `SalesforceAuthenticationException`, as does an incomplete token response.
-4. The caller passes both values to `new SalesforceFunctions($instanceUrl, $accessToken, $apiVersion)`. The two classes are otherwise independent; there is no automatic token refresh.
+4. The caller passes both values to `new SalesforceFunctions($instanceUrl, $accessToken, $apiVersion)`. Authentication and API classes are otherwise independent; there is no automatic token refresh.
 
 ### `SalesforceFunctions` methods
 

@@ -1,16 +1,14 @@
 <?php /** @noinspection PhpUnused */
 
-/** @noinspection PhpUndefinedClassInspection */
-
 namespace EHAERER\Salesforce\Authentication;
 
-use EHAERER\Salesforce\Exception\SalesforceAuthenticationException;
-use EHAERER\Salesforce\Exception\SalesforceException;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ClientException;
-use GuzzleHttp\Exception\GuzzleException;
-
-class PasswordAuthentication implements AuthenticationInterface
+/**
+ * OAuth 2.0 username-password flow.
+ *
+ * Salesforce blocks this flow by default in orgs created in Summer '23 or later.
+ * Prefer {@see ClientCredentialsAuthentication} or {@see JwtBearerAuthentication}.
+ */
+class PasswordAuthentication extends AbstractAuthentication
 {
 
     /**
@@ -19,24 +17,9 @@ class PasswordAuthentication implements AuthenticationInterface
     protected string $client;
 
     /**
-     * @var string
-     */
-    protected string $endPoint;
-
-    /**
      * @var array
      */
     protected array $options;
-
-    /**
-     * @var string
-     */
-    protected string $accessToken;
-
-    /**
-     * @var string
-     */
-    protected string $instanceUrl;
 
     /**
      * PasswordAuthentication constructor.
@@ -45,73 +28,14 @@ class PasswordAuthentication implements AuthenticationInterface
      */
     public function __construct($options)
     {
-        $this->endPoint = 'https://login.salesforce.com/';
         $this->options = $options;
     }
 
     /**
-     * @throws SalesforceAuthenticationException
-     * @throws SalesforceException
-     * @throws GuzzleException
+     * @inheritDoc
      */
-    public function authenticate(): void
+    protected function getTokenRequestParameters(): array
     {
-        $client = new Client();
-
-        try {
-            $request = $client->request(
-                "post",
-                "{$this->endPoint}services/oauth2/token",
-                ['form_params' => $this->options]
-            );
-        } catch (ClientException $e) {
-            throw SalesforceAuthenticationException::fromClientException($e);
-        }
-
-        $response = json_decode($request->getBody(), true);
-
-        if (empty($response['access_token']) || empty($response['instance_url'])) {
-            throw new SalesforceAuthenticationException(
-                'Salesforce authentication response does not contain an access token and instance URL',
-                $request->getStatusCode()
-            );
-        }
-
-        $this->accessToken = $response['access_token'];
-        $this->instanceUrl = $response['instance_url'];
-    }
-
-    /**
-     * @param string $endPoint
-     */
-    public function setEndpoint(string $endPoint): void
-    {
-        $this->endPoint = rtrim($endPoint, '/') . '/';
-    }
-
-    /**
-     * @return string
-     * @throws SalesforceAuthenticationException If not authenticated yet
-     */
-    public function getAccessToken(): string
-    {
-        if (!isset($this->accessToken)) {
-            throw new SalesforceAuthenticationException('Not authenticated. Call authenticate() first.');
-        }
-
-        return $this->accessToken;
-    }
-
-    /**
-     * @return string
-     * @throws SalesforceAuthenticationException If not authenticated yet
-     */
-    public function getInstanceUrl(): string
-    {
-        if (!isset($this->instanceUrl)) {
-            throw new SalesforceAuthenticationException('Not authenticated. Call authenticate() first.');
-        }
-
-        return $this->instanceUrl;
+        return $this->options;
     }
 }
