@@ -154,8 +154,11 @@ If you use a My Domain URL as endpoint, also pass the named argument `audience: 
     $accessToken = $salesforce->getAccessToken();
     $instanceUrl = $salesforce->getInstanceUrl();
 
-    /* create salesforceFunctions object with instance, accesstoken and API version */
-    $salesforceFunctions = new \EHAERER\Salesforce\SalesforceFunctions($instanceUrl, $accessToken, "v52.0");
+    /* create salesforceFunctions object with instance and accesstoken */
+    $salesforceFunctions = new \EHAERER\Salesforce\SalesforceFunctions($instanceUrl, $accessToken);
+
+    /* optional: use another API version than the default v68.0 (Winter '27) */
+    $salesforceFunctions = new \EHAERER\Salesforce\SalesforceFunctions($instanceUrl, $accessToken, 'v67.0');
 ```
 
 #### Query
@@ -238,6 +241,8 @@ If you use a My Domain URL as endpoint, also pass the named argument `audience: 
 - updated setup guide for External Client Apps
 - switched example to the client credentials flow, an existing `example/config.php` has to be adapted
 - raised PHP version to minimum version >= 8.3
+- [breaking] raised default Salesforce API from v61.0 to v68.0 (Winter '27), pass the API version to the constructor to keep the old one
+- added public constant `SalesforceFunctions::DEFAULT_API_VERSION`
 - [breaking] `query()` throws a `SalesforceException` on client errors (4xx) like all other methods, instead of a Guzzle `ClientException`
 - [breaking] `customEndpoint()` sends strings unchanged instead of JSON-encoding them again, and also accepts arrays and other JSON-encodable data
 - [breaking] additional headers replace default headers of the same name instead of being appended

@@ -18,7 +18,7 @@ Guidance for AI coding agents working in this repository.
 - PHP `>=8.3`, `ext-json`, `guzzlehttp/guzzle ^7.19`; `ext-openssl` is suggested for the JWT bearer flow
 - Dev dependency: `ergebnis/composer-normalize`
 - Autoloading: PSR-4, `EHAERER\Salesforce\` maps to `src/`
-- Default Salesforce API version: `v61.0`
+- Default Salesforce API version: `v68.0` (Winter '27)
 - No framework, no database use, no build step
 
 ## Layout
@@ -103,7 +103,7 @@ Copy `example/config.sample.php` to `example/config.php`, add credentials, then 
 - Match the existing style: typed properties, parameters and return values, plus PHPDoc with `@throws`.
 - This is a public library. Treat signature, return type and exception changes as breaking, and point them out.
 - Code must run on PHP 8.3 while `composer.json` allows it.
-- The default API version appears twice in `src/SalesforceFunctions.php` (constant and property default) and also in `example/index.php`. The README example sets its own version. Keep them consistent.
+- The default API version is defined only in `SalesforceFunctions::DEFAULT_API_VERSION`. When raising it, also update the release name in its comment, the README and this file.
 - For user-visible changes, update the README usage section and its changelog (newest first, `DD.MM.YYYY` headings).
 
 ## Branches and releases

@@ -15,9 +15,9 @@ class SalesforceFunctions
 {
 
     /**
-     * @var string
+     * Default Salesforce API version (Winter '27)
      */
-    private const apiVersion = "v61.0";
+    public const string DEFAULT_API_VERSION = 'v68.0';
 
     /**
      * @var string
@@ -32,16 +32,16 @@ class SalesforceFunctions
     /**
      * @var string
      */
-    protected string $apiVersion = "v61.0";
+    protected string $apiVersion = self::DEFAULT_API_VERSION;
 
     /**
      * SalesforceFunctions constructor.
      *
      * @param string|null $instanceUrl
      * @param string|null $accessToken
-     * @param string $apiVersion Default API version is used from constant
+     * @param string $apiVersion API version in the form v68.0, see DEFAULT_API_VERSION for the default
      */
-    public function __construct(?string $instanceUrl = null, ?string $accessToken = null, string $apiVersion = self::apiVersion)
+    public function __construct(?string $instanceUrl = null, ?string $accessToken = null, string $apiVersion = self::DEFAULT_API_VERSION)
     {
         $this->apiVersion = $apiVersion;
 
